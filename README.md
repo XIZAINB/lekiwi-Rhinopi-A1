@@ -290,7 +290,7 @@ A single file shared by shell / Python / PowerShell. After setup, it's the only 
 | --- | --- | --- |
 | `BOARD_IP` | — | Board IP |
 | `BOARD_USER` | `aidlux` | SSH user |
-| `LEROBOT_COMMIT` | `53feaef` | Pinned lerobot commit (must match on both ends) |
+| `LEROBOT_COMMIT` | `53feaef37b67e8f4c23b6953e880ff535e39d6fe` | Pinned lerobot commit — full 40-char SHA required (must match on both ends) |
 | `ROBOT_ID` | `my_kiwi` | Follower calibration ID (board side) |
 | `ROBOT_PORT` | `/dev/ttyACM0` | Servo-bus serial port (board side) |
 | `CAMERA_WRIST` | empty | Wrist camera; **empty = camera disabled** |

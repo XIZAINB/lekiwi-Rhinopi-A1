@@ -270,7 +270,7 @@ Test-NetConnection 192.168.112.249 -Port 5555
 | `BOARD_USER` | `aidlux` | SSH 用户 |
 | `BOARD_REPO` | `$HOME/LeKiwi_A1/Code_Resources` | 板上的本仓库路径 |
 | `LEROBOT_DIR` | `$HOME/lerobot` | lerobot 代码路径 |
-| `LEROBOT_COMMIT` | `53feaef` | 固定的 lerobot commit（两端必须一致） |
+| `LEROBOT_COMMIT` | `53feaef37b67e8f4c23b6953e880ff535e39d6fe` | 固定的 lerobot commit，必须写完整 40 位 SHA（两端必须一致） |
 | `ROBOT_ID` | `my_kiwi` | follower 的校准 ID（板端） |
 | `ROBOT_PORT` | `/dev/ttyACM0` | 舵机总线串口（板端） |
 | `CAMERA_WRIST` | 空 | 腕部相机；**留空 = 不启用相机** |

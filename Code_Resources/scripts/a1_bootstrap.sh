@@ -39,7 +39,18 @@ fi
 . "$REPO_DIR/config/env"
 
 LEROBOT_DIR=${LEROBOT_DIR:-$HOME/lerobot}
-LEROBOT_COMMIT=${LEROBOT_COMMIT:-53feaef}
+# git fetch 只认「完整 40 位 SHA」或分支/tag 名：短 SHA 会被当成远端 ref 名去查，
+# 报 fatal: couldn't find remote ref 53feaef
+LEROBOT_COMMIT_DEFAULT=53feaef37b67e8f4c23b6953e880ff535e39d6fe
+LEROBOT_COMMIT=${LEROBOT_COMMIT:-$LEROBOT_COMMIT_DEFAULT}
+# 旧 config/env 里写的是 7 位短 SHA：能对上默认值就自动补全为完整 SHA
+case "$LEROBOT_COMMIT_DEFAULT" in
+    "$LEROBOT_COMMIT"*)
+        if [ "$LEROBOT_COMMIT" != "$LEROBOT_COMMIT_DEFAULT" ]; then
+            LEROBOT_COMMIT=$LEROBOT_COMMIT_DEFAULT
+        fi
+        ;;
+esac
 ROBOT_ID=${ROBOT_ID:-my_kiwi}
 ROBOT_PORT=${ROBOT_PORT:-/dev/ttyACM0}
 
@@ -94,13 +105,34 @@ if [ ! -d "$LEROBOT_DIR/.git" ]; then
     git -C "$LEROBOT_DIR" remote add origin https://github.com/huggingface/lerobot.git 2>/dev/null || true
     ok "已初始化空仓库"
 fi
-if git -C "$LEROBOT_DIR" rev-parse -q --verify HEAD >/dev/null 2>&1 &&
-   [ "$(git -C "$LEROBOT_DIR" rev-parse HEAD 2>/dev/null)" = "$(git -C "$LEROBOT_DIR" rev-parse -q --verify "$LEROBOT_COMMIT^{commit}" 2>/dev/null || true)" ]; then
-    ok "已在 $LEROBOT_COMMIT"
+
+# 本地已有目标 commit（完整/短 SHA 在本地都能解析）→ 直接 checkout，不必联网
+WANT=$(git -C "$LEROBOT_DIR" rev-parse -q --verify "$LEROBOT_COMMIT^{commit}" 2>/dev/null || true)
+if [ -n "$WANT" ]; then
+    git -C "$LEROBOT_DIR" checkout -q --detach "$WANT"
+    ok "已在 $LEROBOT_COMMIT ($(git -C "$LEROBOT_DIR" log -1 --oneline))"
 else
     printf '  拉取 %s ...\n' "$LEROBOT_COMMIT"
-    git -C "$LEROBOT_DIR" fetch --depth 1 origin "$LEROBOT_COMMIT" || die "git fetch 失败（检查网络）"
-    git -C "$LEROBOT_DIR" checkout -q --detach FETCH_HEAD
+    if printf '%s' "$LEROBOT_COMMIT" | grep -Eq '^[0-9a-fA-F]{40}$'; then
+        # 完整 SHA：GitHub 支持按 SHA 直接浅拉
+        git -C "$LEROBOT_DIR" fetch --depth 1 origin "$LEROBOT_COMMIT" || die "git fetch 失败（检查网络）"
+        WANT=$(git -C "$LEROBOT_DIR" rev-parse -q --verify FETCH_HEAD)
+    elif printf '%s' "$LEROBOT_COMMIT" | grep -Eq '^[0-9a-fA-F]{4,39}$'; then
+        # 短 SHA：git fetch 不认，改为拉完整历史后本地解析（较慢，建议改用完整 SHA）
+        warn "LEROBOT_COMMIT=$LEROBOT_COMMIT 不是完整 40 位 SHA，拉取完整历史后本地解析（较慢）"
+        if [ "$(git -C "$LEROBOT_DIR" rev-parse --is-shallow-repository 2>/dev/null || echo false)" = "true" ]; then
+            git -C "$LEROBOT_DIR" fetch --unshallow origin || die "git fetch 失败（检查网络）"
+        else
+            git -C "$LEROBOT_DIR" fetch origin HEAD || die "git fetch 失败（检查网络）"
+        fi
+        WANT=$(git -C "$LEROBOT_DIR" rev-parse -q --verify "$LEROBOT_COMMIT^{commit}" 2>/dev/null || true)
+        [ -n "$WANT" ] || die "远端历史里找不到 commit $LEROBOT_COMMIT（检查 config/env 的 LEROBOT_COMMIT）"
+    else
+        # 分支 / tag 名：按名字浅拉
+        git -C "$LEROBOT_DIR" fetch --depth 1 origin "$LEROBOT_COMMIT" || die "git fetch 失败（检查网络）"
+        WANT=$(git -C "$LEROBOT_DIR" rev-parse -q --verify FETCH_HEAD)
+    fi
+    git -C "$LEROBOT_DIR" checkout -q --detach "$WANT"
     ok "checkout 完成: $(git -C "$LEROBOT_DIR" log -1 --oneline)"
 fi
 

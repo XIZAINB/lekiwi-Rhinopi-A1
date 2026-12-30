@@ -268,7 +268,7 @@ A single file shared by shell / Python / PowerShell (PowerShell parses it via a 
 | `BOARD_USER` | `aidlux` | SSH user |
 | `BOARD_REPO` | `$HOME/LeKiwi_A1/Code_Resources` | Path to this repo on the board |
 | `LEROBOT_DIR` | `$HOME/lerobot` | Path to the lerobot code |
-| `LEROBOT_COMMIT` | `53feaef` | Pinned lerobot commit (must match on both ends) |
+| `LEROBOT_COMMIT` | `53feaef37b67e8f4c23b6953e880ff535e39d6fe` | Pinned lerobot commit — full 40-char SHA required (must match on both ends) |
 | `ROBOT_ID` | `my_kiwi` | Calibration ID for the follower (board side) |
 | `ROBOT_PORT` | `/dev/ttyACM0` | Servo bus serial port (board side) |
 | `CAMERA_WRIST` | empty | Wrist camera; **leave empty = camera disabled** |

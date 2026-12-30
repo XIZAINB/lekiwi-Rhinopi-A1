@@ -28,9 +28,17 @@ if (-not (Test-Path -LiteralPath $envPath)) {
 }
 $map = Read-LeKiwiEnv -RepoDir $RepoDir
 
+# lerobot 锁定版本。git fetch 只认「完整 40 位 SHA」或分支/tag 名：
+# 短 SHA（如 53feaef）会被当成远端 ref 名去查，报 fatal: couldn't find remote ref
+$defaultLerobotCommit = '53feaef37b67e8f4c23b6953e880ff535e39d6fe'
+
 $boardIp = Get-LeKiwiSetting $map 'BOARD_IP' ''
 $lerobotDir = Get-LeKiwiSetting $map 'LEROBOT_DIR' (Join-Path $env:USERPROFILE 'lerobot')
-$lerobotCommit = Get-LeKiwiSetting $map 'LEROBOT_COMMIT' '53feaef'
+$lerobotCommit = Get-LeKiwiSetting $map 'LEROBOT_COMMIT' $defaultLerobotCommit
+# 旧版 config\env 里写的是 7 位短 SHA：能对上默认值就自动补全为完整 SHA
+$isShortOfDefault = (-not ($lerobotCommit -match '^[0-9a-fA-F]{40}$')) -and
+                    $defaultLerobotCommit.StartsWith($lerobotCommit, [System.StringComparison]::OrdinalIgnoreCase)
+if ($isShortOfDefault) { $lerobotCommit = $defaultLerobotCommit }
 $leaderId = Get-LeKiwiSetting $map 'LEADER_ID' 'my_awesome_leader_arm'
 $leaderPort = Get-LeKiwiSetting $map 'LEADER_PORT' 'COM11'
 
@@ -106,16 +114,53 @@ if ($detected -and $detected -ne $leaderPort) {
 
 # ------------------------------------------------------------------ 6 lerobot
 Write-Step "6/7 lerobot @ $lerobotCommit → $lerobotDir"
+$lerobotUrl = 'https://github.com/huggingface/lerobot.git'
 if (-not (Test-Path -LiteralPath (Join-Path $lerobotDir '.git'))) {
     New-Item -ItemType Directory -Force -Path $lerobotDir | Out-Null
     git -C $lerobotDir init -q
-    git -C $lerobotDir remote add origin https://github.com/huggingface/lerobot.git 2>$null
     Write-Ok '已初始化空仓库'
 }
-Write-Host "  拉取 $lerobotCommit ..."
-git -C $lerobotDir fetch --depth 1 origin $lerobotCommit
-if ($LASTEXITCODE -ne 0) { Write-Bad 'git fetch 失败（检查网络/代理）'; exit 1 }
-git -C $lerobotDir checkout -q --detach FETCH_HEAD
+if (-not (git -C $lerobotDir config --get remote.origin.url)) {
+    git -C $lerobotDir remote add origin $lerobotUrl
+    Write-Ok "已配置 origin → $lerobotUrl"
+}
+
+# 本地已有目标 commit（完整/短 SHA 在本地都能解析）→ 直接 checkout，不必联网
+$targetCommit = git -C $lerobotDir rev-parse -q --verify "${lerobotCommit}^{commit}"
+if ($LASTEXITCODE -ne 0 -or -not $targetCommit) {
+    $targetCommit = $null
+    if ($lerobotCommit -match '^[0-9a-fA-F]{40}$') {
+        # 完整 SHA：GitHub 支持按 SHA 直接浅拉
+        Write-Host "  拉取 $lerobotCommit ..."
+        git -C $lerobotDir fetch --depth 1 origin $lerobotCommit
+        if ($LASTEXITCODE -ne 0) { Write-Bad 'git fetch 失败（检查网络/代理）'; exit 1 }
+        $targetCommit = git -C $lerobotDir rev-parse -q --verify FETCH_HEAD
+    } elseif ($lerobotCommit -match '^[0-9a-fA-F]{4,39}$') {
+        # 短 SHA：git fetch 不认，改为拉完整历史后本地解析（较慢，建议改用完整 SHA）
+        Write-Note "LEROBOT_COMMIT=$lerobotCommit 不是完整 40 位 SHA，拉取完整历史后本地解析（较慢）"
+        $isShallow = git -C $lerobotDir rev-parse --is-shallow-repository
+        if ($isShallow -eq 'true') {
+            git -C $lerobotDir fetch --unshallow origin
+        } else {
+            git -C $lerobotDir fetch origin HEAD
+        }
+        if ($LASTEXITCODE -ne 0) { Write-Bad 'git fetch 失败（检查网络/代理）'; exit 1 }
+        $targetCommit = git -C $lerobotDir rev-parse -q --verify "${lerobotCommit}^{commit}"
+        if ($LASTEXITCODE -ne 0 -or -not $targetCommit) {
+            Write-Bad "远端历史里找不到 commit $lerobotCommit —— 检查 config\env 的 LEROBOT_COMMIT"
+            exit 1
+        }
+    } else {
+        # 分支 / tag 名：按名字浅拉
+        Write-Host "  拉取 $lerobotCommit ..."
+        git -C $lerobotDir fetch --depth 1 origin $lerobotCommit
+        if ($LASTEXITCODE -ne 0) { Write-Bad 'git fetch 失败（检查网络/代理）'; exit 1 }
+        $targetCommit = git -C $lerobotDir rev-parse -q --verify FETCH_HEAD
+    }
+}
+
+git -C $lerobotDir checkout -q --detach $targetCommit
+if ($LASTEXITCODE -ne 0) { Write-Bad "checkout $targetCommit 失败"; exit 1 }
 Write-Ok "checkout: $(git -C $lerobotDir log -1 --oneline)"
 
 Write-Host '  安装依赖（首次约 2~3 分钟）...'

@@ -31,6 +31,7 @@
 | `uv run python` 退化成 conda 的 python | 在仓库目录外执行。用 `uv run --project <lerobot目录>` 或先 `cd` |
 | 键盘按键没反应 | 点一下运行脚本的终端窗口获得焦点 |
 | 纯键盘模式下机械臂持续抖动 | 回写观测值时把总线坏包（实测 shoulder_pan 单帧跳 3.78°）当成了新目标反复下发。已内置「坏包拒绝 + EMA + 死区」三层滤波；仍抖可调 `ARM_HOLD_MAX_JUMP` / `ARM_HOLD_ALPHA=0.3` / `ARM_HOLD_DEADBAND=1.0`。若 rerun 画面也在抖，则是底盘机械振动，软件压不住 |
+| `win_bootstrap.ps1` 在 6/7 报 `fatal: couldn't find remote ref 53feaef` | `git fetch` 只认完整 40 位 SHA（或分支/tag 名），短 SHA 会被当成远端 ref 名去查、找不到。`config/env` 的 `LEROBOT_COMMIT` 写完整 SHA `53feaef37b67e8f4c23b6953e880ff535e39d6fe`（新版脚本会自动把旧短 SHA 补全为完整 SHA） |
 | 纯键盘模式没弹可视化窗口 | 默认不开。加 `-Rerun`（PowerShell）或 `--rerun` / `SHOW_RERUN=1` |
 | Ctrl+C 退出后显示退出码 1 | rerun 接管 SIGINT 导致 `uv run` 返回非 0，不是故障（`teleop.ps1` 已友好处理） |
 | `Exceeded gRPC proxy server memory limit (1.0 GiB)` | rerun 图像日志过密。本仓库已把图像记录降到 5 FPS，可忽略 |
