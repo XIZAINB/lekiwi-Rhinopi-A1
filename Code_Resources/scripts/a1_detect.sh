@@ -66,16 +66,29 @@ else
     echo "  (无 /dev/v4l/by-id/) —— 摄像头未插好，或系统没装 v4l-utils"
 fi
 
-step "4. 逐个试开 /dev/video*（判断哪个真能出图）"
+step "4. 逐个试开 /dev/video*（判断哪个真能出图，并标出对应的 by-id 别名）"
+CAM_SUGGEST=""
 if [ -x "$PY" ]; then
-    "$PY" - <<'PYEOF'
+    CAM_TMP=$(mktemp)
+    "$PY" - <<'PYEOF' | tee "$CAM_TMP" | grep -v '^__CAMERA_WRIST__='
 import glob
+import os
+
 try:
     import cv2
 except Exception as exc:  # noqa: BLE001
     print(f"  (无法 import cv2: {exc})")
     raise SystemExit(0)
 
+# /dev/v4l/by-id/xxx -> /dev/videoN 的映射（realpath 解析软链）
+by_id = {}
+for link in glob.glob("/dev/v4l/by-id/*"):
+    try:
+        by_id.setdefault(os.path.realpath(link), []).append(link)
+    except OSError:
+        pass
+
+choice = ""
 for path in sorted(glob.glob("/dev/video*")):
     cap = cv2.VideoCapture(path)
     ok = cap.isOpened()
@@ -85,8 +98,20 @@ for path in sorted(glob.glob("/dev/video*")):
         frame_ok = bool(ret)
     cap.release()
     tag = "可采集" if frame_ok else ("能打开但读不到帧" if ok else "打不开")
-    print(f"  {path}: {tag}")
+    aliases = by_id.get(os.path.realpath(path), [])
+    alias_txt = f"   by-id: {', '.join(aliases)}" if aliases else "   (无 by-id 别名)"
+    print(f"  {path}: {tag}{alias_txt}")
+    if frame_ok and not choice:
+        choice = aliases[0] if aliases else path
+
+if choice:
+    print(f"  能出图的节点: {choice}")
+else:
+    print("  (没有能出图的 video 节点)")
+print(f"__CAMERA_WRIST__={choice}")
 PYEOF
+    CAM_SUGGEST=$(grep '^__CAMERA_WRIST__=' "$CAM_TMP" | head -n 1 | cut -d= -f2-)
+    rm -f "$CAM_TMP"
 else
     echo "  (未找到 $PY) —— 先跑 sh scripts/a1_bootstrap.sh"
 fi
@@ -98,7 +123,11 @@ if [ -n "$FIRST_TTY" ]; then
 else
     echo "  ROBOT_PORT=/dev/ttyACM0        # 未检测到串口设备；插好转接板后重跑本脚本"
 fi
-echo "  CAMERA_WRIST=<第 3 段 by-id 别名，且第 4 段标「可采集」的那个>"
+if [ -n "$CAM_SUGGEST" ]; then
+    echo "  CAMERA_WRIST=$CAM_SUGGEST        # 第 4 段标「可采集」的那个节点对应的 by-id"
+else
+    echo "  CAMERA_WRIST=                    # 没找到能出图的摄像头：留空 = 不启用相机"
+fi
 echo
 echo "  提示：优先用 /dev/v4l/by-id/ 下的别名，不要用 /dev/videoN ——"
 echo "        板载 ISP/管理节点常占用 video0/video1（能打开却读不到帧），且重启后编号可能变。"

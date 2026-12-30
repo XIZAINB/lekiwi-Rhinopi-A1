@@ -187,7 +187,8 @@ Expected: the last section gives suggested values (the port name depends on the 
 
 - Section 1 lists the servo-bus serial port: plain Linux uses `/dev/ttyACM0`; **Rhino Pi A1 (WCH ch343 vendor driver) uses `/dev/ttyCH343USB0`** (no `/dev/ttyACM*`, no `/dev/serial/by-id/`); if there are several, unplug/replug to tell them apart
 - Section 2 checks serial permissions: expect `[ok] 当前用户 xxx 在 dialout 组`; if `[!]`, run `sudo usermod -aG dialout aidlux` then re-login over SSH (or `newgrp dialout`)
-- Section 3/4: `/dev/v4l/by-id/` aliases + try each `/dev/video*`; pick the one marked 可采集 for `CAMERA_WRIST`; **no camera → leave it blank (= camera disabled)**
+- Section 3/4: lists `/dev/v4l/by-id/` aliases and tries each `/dev/video*` (each video shows its by-id alias next to it; the one marked 可采集 is the working one)
+- Section 5 **directly prints `CAMERA_WRIST=...`** (just copy it); **no camera → leave it blank (= camera disabled)**
 
 **⑤ Edit `Code_Resources/config/env` — only 2 keys on the board side**
 
@@ -198,7 +199,7 @@ vi Code_Resources/config/env
 | Key | Set to | Where the value comes from |
 | --- | --- | --- |
 | `ROBOT_PORT` | servo bus port; template default `/dev/ttyACM0`, **Rhino Pi A1 measured as `/dev/ttyCH343USB0`** | the device listed in ④ `a1_detect.sh` section 1 (copy the section 5 suggestion) |
-| `CAMERA_WRIST` | wrist camera `/dev/v4l/by-id/...` alias; **blank = camera disabled** | ④ `a1_detect.sh` section 3/4 (the one marked 可采集) |
+| `CAMERA_WRIST` | wrist camera `/dev/v4l/by-id/...` alias; **blank = camera disabled** | the suggestion printed in ④ `a1_detect.sh` section 5 (section 4 shows which video maps to which by-id) |
 
 Not needed on the board side: `BOARD_IP` / `BOARD_USER` / `LEADER_PORT` (PC side; each machine has its own `config/env`),
 `ROBOT_ID` (default `my_kiwi`), `CONNECTION_TIME_S` (keep `3600`; don't revert to the upstream default 30).
