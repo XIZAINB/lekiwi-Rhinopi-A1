@@ -5,7 +5,7 @@
 > One-command setup for running the LeKiwi robot host on a Rhino Pi A1 (AidLux, ARM64), including calibration and leader-arm zero-alignment helpers.
 
 > 仓库网址：<https://github.com/XIZAINB/lekiwi-Rhinopi-A1>。
-> 本目录是主仓库 `LeKiwi_A1/` 里的**软件部分**（`Code_Resources/`）；下文命令都默认**已 `cd` 进本目录**再执行。
+> 本目录是主仓库 `lekiwi-rhinopi-a1/` 里的**软件部分**（`Code_Resources/`）；下文命令都默认**已 `cd` 进本目录**再执行。
 
 ---
 
@@ -79,8 +79,8 @@ hostname -I        # 形如 192.168.112.249
 
 ```bash
 ssh aidlux@<BOARD_IP>
-git clone https://github.com/XIZAINB/lekiwi-Rhinopi-A1.git ~/LeKiwi_A1
-cd ~/LeKiwi_A1/Code_Resources
+git clone https://github.com/XIZAINB/lekiwi-Rhinopi-A1.git ~/lekiwi-rhinopi-a1
+cd ~/lekiwi-rhinopi-a1/Code_Resources     # = /home/aidlux/lekiwi-rhinopi-a1/Code_Resources
 ```
 
 结果：`ls scripts` 能看到 `a1_bootstrap.sh` / `a1_detect.sh` / `a1_calibrate.sh` / `a1_host.sh`。
@@ -164,8 +164,8 @@ sh scripts/a1_host.sh stop      # 停止（扭矩会保持，见下）
 **① 克隆仓库**
 
 ```powershell
-git clone https://github.com/XIZAINB/lekiwi-Rhinopi-A1.git C:\LeKiwi_A1
-cd C:\LeKiwi_A1\Code_Resources
+git clone https://github.com/XIZAINB/lekiwi-Rhinopi-A1.git C:\lekiwi-rhinopi-a1
+cd C:\lekiwi-rhinopi-a1\Code_Resources
 ```
 
 **② 一次性搭环境**（可重复执行）
@@ -254,14 +254,14 @@ powershell -ExecutionPolicy Bypass -File scripts\teleop.ps1
 
 | 目的 | 命令 |
 | --- | --- |
-| 启动 host | `ssh aidlux@<IP> "cd ~/LeKiwi_A1/Code_Resources && sh scripts/a1_host.sh start"` |
-| 停止 host | `ssh aidlux@<IP> "cd ~/LeKiwi_A1/Code_Resources && sh scripts/a1_host.sh stop"` |
+| 启动 host | `ssh aidlux@<IP> "cd ~/lekiwi-rhinopi-a1/Code_Resources && sh scripts/a1_host.sh start"` |
+| 停止 host | `ssh aidlux@<IP> "cd ~/lekiwi-rhinopi-a1/Code_Resources && sh scripts/a1_host.sh stop"` |
 | 看日志 | `ssh aidlux@<IP> "tail -f ~/host.log"` |
-| 释放扭矩 | `ssh aidlux@<IP> "cd ~/LeKiwi_A1/Code_Resources && sh scripts/a1_host.sh release-torque"` |
+| 释放扭矩 | `ssh aidlux@<IP> "cd ~/lekiwi-rhinopi-a1/Code_Resources && sh scripts/a1_host.sh release-torque"` |
 | 键盘遥控 | `powershell -ExecutionPolicy Bypass -File scripts\teleop.ps1 -Keyboard -Rerun` |
 | leader 遥控 | `powershell -ExecutionPolicy Bypass -File scripts\teleop.ps1` |
 | 重新对齐 | `powershell -ExecutionPolicy Bypass -File scripts\zero_align.ps1` |
-| 重启 host（先停再起） | `ssh aidlux@<IP> "cd ~/LeKiwi_A1/Code_Resources && sh scripts/a1_host.sh stop && sh scripts/a1_host.sh start"` |
+| 重启 host（先停再起） | `ssh aidlux@<IP> "cd ~/lekiwi-rhinopi-a1/Code_Resources && sh scripts/a1_host.sh stop && sh scripts/a1_host.sh start"` |
 
 ---
 
@@ -275,7 +275,7 @@ powershell -ExecutionPolicy Bypass -File scripts\teleop.ps1
 host 还在板卡上跑，重新连一次就行：
 
 ```powershell
-cd \LeKiwi_A1\Code_Resources
+cd C:\lekiwi-rhinopi-a1\Code_Resources
 powershell -ExecutionPolicy Bypass -File scripts\teleop.ps1               # leader 臂 + 键盘底盘
 powershell -ExecutionPolicy Bypass -File scripts\teleop.ps1 -Keyboard     # 只有键盘
 ```
@@ -285,14 +285,14 @@ powershell -ExecutionPolicy Bypass -File scripts\teleop.ps1 -Keyboard     # 只�
 先启动板端 host，`start` 会等到 5555 端口监听才返回 `[ok] host 就绪`：
 
 ```powershell
-ssh aidlux@192.168.112.249 "cd ~/LeKiwi_A1/Code_Resources && sh scripts/a1_host.sh start"
+ssh aidlux@192.168.112.249 "cd ~/lekiwi-rhinopi-a1/Code_Resources && sh scripts/a1_host.sh start"
 ```
 
 再跑情形 A 的命令。也可以登进板卡里操作：
 
 ```bash
 ssh aidlux@192.168.112.249
-cd ~/LeKiwi_A1/Code_Resources
+cd ~/lekiwi-rhinopi-a1/Code_Resources
 sh scripts/a1_host.sh status    # 先确认是不是已经在跑
 sh scripts/a1_host.sh start
 ```
@@ -351,7 +351,7 @@ Test-NetConnection 192.168.112.249 -Port 5555
 | --- | --- | --- |
 | `BOARD_IP` | — | 板卡 IP |
 | `BOARD_USER` | `aidlux` | SSH 用户 |
-| `BOARD_REPO` | `$HOME/LeKiwi_A1/Code_Resources` | 板上的本仓库路径 |
+| `BOARD_REPO` | `$HOME/lekiwi-rhinopi-a1/Code_Resources` | 板上的本仓库路径 |
 | `LEROBOT_DIR` | `$HOME/lerobot` | lerobot 代码路径 |
 | `LEROBOT_COMMIT` | `53feaef37b67e8f4c23b6953e880ff535e39d6fe` | 固定的 lerobot commit，必须写完整 40 位 SHA（两端必须一致） |
 | `ROBOT_ID` | `my_kiwi` | follower 的校准 ID（板端） |

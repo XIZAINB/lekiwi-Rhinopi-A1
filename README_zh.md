@@ -64,7 +64,7 @@
 ## 仓库目录结构
 
 ```
-LeKiwi_A1/
+lekiwi-rhinopi-a1/
 ├── README.md                          # 快速开始指南（英文）
 ├── README_zh.md                       # 本中文版
 ├── BOM.md                             # 物料清单（含购买链接）
@@ -139,8 +139,8 @@ LeKiwi_A1/
 | **T2** | 电脑环境 + 键盘遥控底盘 | `win_bootstrap.ps1` → `teleop.ps1 -Keyboard` | 按 `w`/`a`/`s`/`d` 底盘能走 |
 | **T3** | 接 leader 臂：校准 + 零点对齐 + 拖臂遥操作 | `win_calibrate.ps1` → `zero_align.ps1` → `teleop.ps1` | 拖 leader 臂，follower 同步跟着动 |
 
-> 路径约定：T1 的 `sh Code_Resources/scripts/...` 在**板卡**上、已 `cd ~/LeKiwi_A1` 执行；
-> T2/T3 的 `powershell ... Code_Resources\scripts\...` 在**电脑**上、已 `cd C:\LeKiwi_A1` 执行。
+> 路径约定：T1 的 `sh Code_Resources/scripts/...` 在**板卡**上、已 `cd ~/lekiwi-rhinopi-a1`（= `/home/aidlux/lekiwi-rhinopi-a1`）执行；
+> T2/T3 的 `powershell ... Code_Resources\scripts\...` 在**电脑**上、已 `cd C:\lekiwi-rhinopi-a1` 执行。
 
 ### T1 · 板卡端：搭建 host 环境
 
@@ -154,8 +154,8 @@ hostname -I        # 形如 192.168.112.249
 
 ```bash
 ssh aidlux@<BOARD_IP>
-git clone https://github.com/XIZAINB/lekiwi-Rhinopi-A1.git ~/LeKiwi_A1
-cd ~/LeKiwi_A1
+git clone https://github.com/XIZAINB/lekiwi-Rhinopi-A1.git ~/lekiwi-rhinopi-a1
+cd ~/lekiwi-rhinopi-a1              # ~ = /home/aidlux → 实际路径 /home/aidlux/lekiwi-rhinopi-a1
 ```
 
 结果：`ls Code_Resources/scripts` 能看到 `a1_bootstrap.sh` / `a1_detect.sh` / `a1_calibrate.sh` / `a1_host.sh`。
@@ -243,8 +243,8 @@ sh Code_Resources/scripts/a1_host.sh release-torque   # 手动摆臂前先释放
 **① 克隆仓库**
 
 ```powershell
-git clone https://github.com/XIZAINB/lekiwi-Rhinopi-A1.git C:\LeKiwi_A1
-cd C:\LeKiwi_A1
+git clone https://github.com/XIZAINB/lekiwi-Rhinopi-A1.git C:\lekiwi-rhinopi-a1
+cd C:\lekiwi-rhinopi-a1
 ```
 
 **② 一次性搭环境**（可重复执行）
@@ -332,14 +332,14 @@ powershell -ExecutionPolicy Bypass -File Code_Resources\scripts\teleop.ps1
 
 | 目的 | 命令 |
 | --- | --- |
-| 启动 host | `ssh aidlux@<IP> "cd ~/LeKiwi_A1 && sh Code_Resources/scripts/a1_host.sh start"` |
-| 停止 host | `ssh aidlux@<IP> "cd ~/LeKiwi_A1 && sh Code_Resources/scripts/a1_host.sh stop"` |
+| 启动 host | `ssh aidlux@<IP> "cd ~/lekiwi-rhinopi-a1 && sh Code_Resources/scripts/a1_host.sh start"` |
+| 停止 host | `ssh aidlux@<IP> "cd ~/lekiwi-rhinopi-a1 && sh Code_Resources/scripts/a1_host.sh stop"` |
 | 看日志 | `ssh aidlux@<IP> "tail -f ~/host.log"` |
-| 释放扭矩 | `ssh aidlux@<IP> "cd ~/LeKiwi_A1 && sh Code_Resources/scripts/a1_host.sh release-torque"` |
+| 释放扭矩 | `ssh aidlux@<IP> "cd ~/lekiwi-rhinopi-a1 && sh Code_Resources/scripts/a1_host.sh release-torque"` |
 | 键盘遥控 | `powershell -ExecutionPolicy Bypass -File Code_Resources\scripts\teleop.ps1 -Keyboard -Rerun` |
 | leader 遥控 | `powershell -ExecutionPolicy Bypass -File Code_Resources\scripts\teleop.ps1` |
 | 重新对齐 | `powershell -ExecutionPolicy Bypass -File Code_Resources\scripts\zero_align.ps1` |
-| 重启 host（先停再起） | `ssh aidlux@<IP> "cd ~/LeKiwi_A1 && sh Code_Resources/scripts/a1_host.sh stop && sh Code_Resources/scripts/a1_host.sh start"` |
+| 重启 host（先停再起） | `ssh aidlux@<IP> "cd ~/lekiwi-rhinopi-a1 && sh Code_Resources/scripts/a1_host.sh stop && sh Code_Resources/scripts/a1_host.sh start"` |
 
 ---
 
@@ -352,7 +352,7 @@ powershell -ExecutionPolicy Bypass -File Code_Resources\scripts\teleop.ps1
 **情形 B · host 也停了**（跑过 stop / 板卡重启过 / 1 小时存活时间到了）：
 
 ```powershell
-ssh aidlux@192.168.112.249 "cd ~/LeKiwi_A1 && sh Code_Resources/scripts/a1_host.sh start"
+ssh aidlux@192.168.112.249 "cd ~/lekiwi-rhinopi-a1 && sh Code_Resources/scripts/a1_host.sh start"
 ```
 
 **情形 C · 板卡断电 / IP 变了（DHCP）** —— 先查 IP，再改电脑端 `Code_Resources\config\env` 里的 `BOARD_IP`：

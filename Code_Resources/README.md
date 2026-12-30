@@ -5,7 +5,7 @@
 > One-command setup for running the LeKiwi robot host on a Rhino Pi A1 (AidLux, ARM64), including calibration and leader-arm zero-alignment helpers.
 
 > Repository URL: <https://github.com/XIZAINB/lekiwi-Rhinopi-A1>.
-> This directory is the **software part** (`Code_Resources/`) of the main `LeKiwi_A1/` repo; all commands below assume you have already `cd`-ed into this directory.
+> This directory is the **software part** (`Code_Resources/`) of the main `lekiwi-rhinopi-a1/` repo; all commands below assume you have already `cd`-ed into this directory.
 
 ---
 
@@ -77,8 +77,8 @@ hostname -I        # e.g. 192.168.112.249
 
 ```bash
 ssh aidlux@<BOARD_IP>
-git clone https://github.com/XIZAINB/lekiwi-Rhinopi-A1.git ~/LeKiwi_A1
-cd ~/LeKiwi_A1/Code_Resources
+git clone https://github.com/XIZAINB/lekiwi-Rhinopi-A1.git ~/lekiwi-rhinopi-a1
+cd ~/lekiwi-rhinopi-a1/Code_Resources     # = /home/aidlux/lekiwi-rhinopi-a1/Code_Resources
 ```
 
 Expected: `ls scripts` shows `a1_bootstrap.sh` / `a1_detect.sh` / `a1_calibrate.sh` / `a1_host.sh`.
@@ -162,8 +162,8 @@ Expected: `[ok] host 就绪（ZMQ 端口 5555 已监听）` (readiness is judged
 **① Clone the repo**
 
 ```powershell
-git clone https://github.com/XIZAINB/lekiwi-Rhinopi-A1.git C:\LeKiwi_A1
-cd C:\LeKiwi_A1\Code_Resources
+git clone https://github.com/XIZAINB/lekiwi-Rhinopi-A1.git C:\lekiwi-rhinopi-a1
+cd C:\lekiwi-rhinopi-a1\Code_Resources
 ```
 
 **② One-time environment setup** (re-runnable)
@@ -252,14 +252,14 @@ Expected: the follower mirrors the leader arm; `Ctrl+C` exits.
 
 | Purpose | Command |
 | --- | --- |
-| Start host | `ssh aidlux@<IP> "cd ~/LeKiwi_A1/Code_Resources && sh scripts/a1_host.sh start"` |
-| Stop host | `ssh aidlux@<IP> "cd ~/LeKiwi_A1/Code_Resources && sh scripts/a1_host.sh stop"` |
+| Start host | `ssh aidlux@<IP> "cd ~/lekiwi-rhinopi-a1/Code_Resources && sh scripts/a1_host.sh start"` |
+| Stop host | `ssh aidlux@<IP> "cd ~/lekiwi-rhinopi-a1/Code_Resources && sh scripts/a1_host.sh stop"` |
 | View logs | `ssh aidlux@<IP> "tail -f ~/host.log"` |
-| Release torque | `ssh aidlux@<IP> "cd ~/LeKiwi_A1/Code_Resources && sh scripts/a1_host.sh release-torque"` |
+| Release torque | `ssh aidlux@<IP> "cd ~/lekiwi-rhinopi-a1/Code_Resources && sh scripts/a1_host.sh release-torque"` |
 | Keyboard teleop | `powershell -ExecutionPolicy Bypass -File scripts\teleop.ps1 -Keyboard -Rerun` |
 | Leader teleop | `powershell -ExecutionPolicy Bypass -File scripts\teleop.ps1` |
 | Re-align | `powershell -ExecutionPolicy Bypass -File scripts\zero_align.ps1` |
-| Restart host (stop, then start) | `ssh aidlux@<IP> "cd ~/LeKiwi_A1/Code_Resources && sh scripts/a1_host.sh stop && sh scripts/a1_host.sh start"` |
+| Restart host (stop, then start) | `ssh aidlux@<IP> "cd ~/lekiwi-rhinopi-a1/Code_Resources && sh scripts/a1_host.sh stop && sh scripts/a1_host.sh start"` |
 
 ---
 
@@ -273,7 +273,7 @@ Expected: the follower mirrors the leader arm; `Ctrl+C` exits.
 The host is still running on the board; just reconnect:
 
 ```powershell
-cd \LeKiwi_A1\Code_Resources
+cd C:\lekiwi-rhinopi-a1\Code_Resources
 powershell -ExecutionPolicy Bypass -File scripts\teleop.ps1               # leader arm + keyboard base
 powershell -ExecutionPolicy Bypass -File scripts\teleop.ps1 -Keyboard     # keyboard only
 ```
@@ -283,14 +283,14 @@ powershell -ExecutionPolicy Bypass -File scripts\teleop.ps1 -Keyboard     # keyb
 Start the board host first; `start` returns `[ok] host ready` only after port 5555 is listening:
 
 ```powershell
-ssh aidlux@192.168.112.249 "cd ~/LeKiwi_A1/Code_Resources && sh scripts/a1_host.sh start"
+ssh aidlux@192.168.112.249 "cd ~/lekiwi-rhinopi-a1/Code_Resources && sh scripts/a1_host.sh start"
 ```
 
 Then run the Case A commands. You can also log into the board and operate there:
 
 ```bash
 ssh aidlux@192.168.112.249
-cd ~/LeKiwi_A1/Code_Resources
+cd ~/lekiwi-rhinopi-a1/Code_Resources
 sh scripts/a1_host.sh status    # First confirm whether it's already running
 sh scripts/a1_host.sh start
 ```
@@ -349,7 +349,7 @@ A single file shared by shell / Python / PowerShell (PowerShell parses it via a 
 | --- | --- | --- |
 | `BOARD_IP` | — | Board IP |
 | `BOARD_USER` | `aidlux` | SSH user |
-| `BOARD_REPO` | `$HOME/LeKiwi_A1/Code_Resources` | Path to this repo on the board |
+| `BOARD_REPO` | `$HOME/lekiwi-rhinopi-a1/Code_Resources` | Path to this repo on the board |
 | `LEROBOT_DIR` | `$HOME/lerobot` | Path to the lerobot code |
 | `LEROBOT_COMMIT` | `53feaef37b67e8f4c23b6953e880ff535e39d6fe` | Pinned lerobot commit — full 40-char SHA required (must match on both ends) |
 | `ROBOT_ID` | `my_kiwi` | Calibration ID for the follower (board side) |

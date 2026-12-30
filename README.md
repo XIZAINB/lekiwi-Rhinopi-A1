@@ -63,7 +63,7 @@ Detailed assembly: [Assembly_Steps_and_Structure_Diagram/Assembly_Steps.md](Asse
 ## Repository Structure
 
 ```
-LeKiwi_A1/
+lekiwi-rhinopi-a1/
 ├── README.md                          # This quick-start guide
 ├── BOM.md                             # Bill of materials with purchase links
 ├── URDF_JOINT_NAMES.md                # Joint-name mapping between LeRobot and the URDF
@@ -137,8 +137,8 @@ A fresh board + a fresh PC, right after `git clone`: **just follow the steps in 
 | **T2** | PC environment + keyboard control of base | `win_bootstrap.ps1` → `teleop.ps1 -Keyboard` | pressing `w`/`a`/`s`/`d` moves the base |
 | **T3** | Connect leader arm: calibrate + zero-align + drag-to-teleoperate | `win_calibrate.ps1` → `zero_align.ps1` → `teleop.ps1` | the follower mirrors the leader arm |
 
-> Path convention: T1 `sh Code_Resources/scripts/...` runs **on the board** after `cd ~/LeKiwi_A1`;
-> T2/T3 `powershell ... Code_Resources\scripts\...` runs **on the PC** after `cd C:\LeKiwi_A1`.
+> Path convention: T1 `sh Code_Resources/scripts/...` runs **on the board** after `cd ~/lekiwi-rhinopi-a1` (= `/home/aidlux/lekiwi-rhinopi-a1`);
+> T2/T3 `powershell ... Code_Resources\scripts\...` runs **on the PC** after `cd C:\lekiwi-rhinopi-a1`.
 
 ### T1 · Board Side: Setup the Host
 
@@ -152,8 +152,8 @@ hostname -I        # e.g. 192.168.112.249
 
 ```bash
 ssh aidlux@<BOARD_IP>
-git clone https://github.com/XIZAINB/lekiwi-Rhinopi-A1.git ~/LeKiwi_A1
-cd ~/LeKiwi_A1
+git clone https://github.com/XIZAINB/lekiwi-Rhinopi-A1.git ~/lekiwi-rhinopi-a1
+cd ~/lekiwi-rhinopi-a1              # ~ = /home/aidlux -> /home/aidlux/lekiwi-rhinopi-a1
 ```
 
 Expected: `ls Code_Resources/scripts` shows `a1_bootstrap.sh` / `a1_detect.sh` / `a1_calibrate.sh` / `a1_host.sh`.
@@ -242,8 +242,8 @@ sh Code_Resources/scripts/a1_host.sh release-torque   # release torque before mo
 **① Clone the repo**
 
 ```powershell
-git clone https://github.com/XIZAINB/lekiwi-Rhinopi-A1.git C:\LeKiwi_A1
-cd C:\LeKiwi_A1
+git clone https://github.com/XIZAINB/lekiwi-Rhinopi-A1.git C:\lekiwi-rhinopi-a1
+cd C:\lekiwi-rhinopi-a1
 ```
 
 **② One-time environment setup** (re-runnable)
@@ -331,14 +331,14 @@ Expected: the follower mirrors the leader arm; `Ctrl+C` exits.
 
 | Purpose | Command |
 | --- | --- |
-| Start host | `ssh aidlux@<IP> "cd ~/LeKiwi_A1 && sh Code_Resources/scripts/a1_host.sh start"` |
-| Stop host | `ssh aidlux@<IP> "cd ~/LeKiwi_A1 && sh Code_Resources/scripts/a1_host.sh stop"` |
+| Start host | `ssh aidlux@<IP> "cd ~/lekiwi-rhinopi-a1 && sh Code_Resources/scripts/a1_host.sh start"` |
+| Stop host | `ssh aidlux@<IP> "cd ~/lekiwi-rhinopi-a1 && sh Code_Resources/scripts/a1_host.sh stop"` |
 | View logs | `ssh aidlux@<IP> "tail -f ~/host.log"` |
-| Release torque | `ssh aidlux@<IP> "cd ~/LeKiwi_A1 && sh Code_Resources/scripts/a1_host.sh release-torque"` |
+| Release torque | `ssh aidlux@<IP> "cd ~/lekiwi-rhinopi-a1 && sh Code_Resources/scripts/a1_host.sh release-torque"` |
 | Keyboard teleop | `powershell -ExecutionPolicy Bypass -File Code_Resources\scripts\teleop.ps1 -Keyboard -Rerun` |
 | Leader teleop | `powershell -ExecutionPolicy Bypass -File Code_Resources\scripts\teleop.ps1` |
 | Re-align | `powershell -ExecutionPolicy Bypass -File Code_Resources\scripts\zero_align.ps1` |
-| Restart host | `ssh aidlux@<IP> "cd ~/LeKiwi_A1 && sh Code_Resources/scripts/a1_host.sh stop && sh Code_Resources/scripts/a1_host.sh start"` |
+| Restart host | `ssh aidlux@<IP> "cd ~/lekiwi-rhinopi-a1 && sh Code_Resources/scripts/a1_host.sh stop && sh Code_Resources/scripts/a1_host.sh start"` |
 
 ---
 
@@ -351,7 +351,7 @@ The environment setup (bootstrap) and calibration only need to be done **once**.
 **Case B · The host is also stopped** (run `stop` / board rebooted / 1-hour lifetime expired):
 
 ```powershell
-ssh aidlux@192.168.112.249 "cd ~/LeKiwi_A1 && sh Code_Resources/scripts/a1_host.sh start"
+ssh aidlux@192.168.112.249 "cd ~/lekiwi-rhinopi-a1 && sh Code_Resources/scripts/a1_host.sh start"
 ```
 
 **Case C · Board lost power / IP changed (DHCP)** — check the IP first, then update `BOARD_IP` in `Code_Resources\config\env`:
