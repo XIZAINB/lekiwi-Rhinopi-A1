@@ -216,9 +216,14 @@ vi Code_Resources/config/env
 sh Code_Resources/scripts/a1_calibrate.sh
 ```
 
-过程：① 每个关节推到两端硬限位、再回到行程正中间 → 按回车（定零点）；
-② 每个关节两个方向都推到硬限位（夹爪开↔合）→ 按回车结束。
-结果：打印 `[ok] 校准文件: ~/.cache/huggingface/lerobot/calibration/robots/lekiwi/my_kiwi.json`。
+过程（**6 个臂关节 + 夹爪**，3 个轮子不用摆；脚本逐关节中文提示）：
+  ① 摆「中间位姿」→ 回车（定零点）：6 个臂关节都摆到行程正中间
+     （shoulder_pan 朝正前 / shoulder_lift 竖直向上 / elbow_flex 小臂水平 / wrist_flex 水平 / wrist_roll 随意 / gripper 半开）
+  ② 扫行程 → 回车：除 wrist_roll 和 3 个轮子外，5 个关节逐个从一端推到另一端再推回
+     （shoulder_pan 最左↔最右、shoulder_lift 最低↔最高、elbow_flex 伸直↔折起、wrist_flex 下↔上、gripper 张开↔夹紧）
+  ③ 自动验证：逐关节打印量程(°) + 舵机寄存器回读比对，全部正常才打印 `[ok] 校准有效`；有疑点会列出具体关节并以退出码 1 结束
+结果：打印 `[ok] 校准有效：9 个关节量程正常，校准文件与舵机寄存器一致`、校准文件路径
+      `~/.cache/huggingface/lerobot/calibration/robots/lekiwi/my_kiwi.json`
 已有校准文件时再跑会自动跳过；要重校：`sh Code_Resources/scripts/a1_calibrate.sh --recalibrate`。
 **校准完只需接着做 ⑦ 起 host**；若后面接了 leader 臂（T3），任意一侧重新校准后必须重跑 `zero_align.ps1` 做零点对齐。
 

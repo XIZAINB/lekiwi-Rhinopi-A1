@@ -140,9 +140,14 @@ Not needed on the board side: `BOARD_IP` / `BOARD_USER` / `LEADER_PORT` (PC side
 sh scripts/a1_calibrate.sh
 ```
 
-Flow: ① push every joint to both hard stops, then back to the middle of its range → press Enter (sets the zero);
-② sweep every joint to both hard stops (gripper closed ↔ open) → press Enter to finish.
-Expected: prints `[ok] 校准文件: ~/.cache/huggingface/lerobot/calibration/robots/lekiwi/my_kiwi.json`.
+Flow (**6 arm joints + gripper**; the 3 wheels need no posing; prompts are in Chinese, joint by joint):
+  ① "middle pose" → Enter (sets the zero): put all 6 arm joints at the centre of their range
+     (shoulder_pan forward / shoulder_lift straight up / elbow_flex horizontal / wrist_flex level / wrist_roll anywhere / gripper half open)
+  ② sweep ranges → Enter: for the 5 joints other than wrist_roll/wheels, move each slowly from one hard stop to the other and back
+     (shoulder_pan left↔right, shoulder_lift lowest↔highest, elbow_flex straight↔folded, wrist_flex down↔up, gripper open↔closed)
+  ③ auto verification: prints per-joint range (°) + reads back the motor registers; prints `[ok] 校准有效` only when all pass; otherwise lists the suspicious joints and exits 1
+Expected: prints `[ok] 校准有效：9 个关节量程正常，校准文件与舵机寄存器一致` and the calibration file path
+      `~/.cache/huggingface/lerobot/calibration/robots/lekiwi/my_kiwi.json`
 **After calibration just continue with ⑦ start host**; if you later attach the leader arm (Step 3), re-running `zero_align.ps1` is mandatory after any recalibration.
 
 **⑦ Start the host**
