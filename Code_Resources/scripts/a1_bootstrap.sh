@@ -160,7 +160,26 @@ step "7/7 自检"
 if [ -e "$ROBOT_PORT" ]; then
     ok "舵机总线 $ROBOT_PORT 存在"
 else
-    warn "未找到 $ROBOT_PORT —— 检查舵机转接板 USB、底盘电池"
+    # 常见坑：犀牛派 A1 的 WCH ch343 厂商驱动注册的是 /dev/ttyCH343USB0，不是 /dev/ttyACM0
+    found_tty=""
+    for pat in '/dev/ttyACM*' '/dev/ttyCH343USB*' '/dev/ttyUSB*'; do
+        for dev in $pat; do
+            if [ -e "$dev" ]; then found_tty="$found_tty $dev"; fi
+        done
+    done
+    if [ -n "$found_tty" ]; then
+        warn "config/env 的 ROBOT_PORT=$ROBOT_PORT 不存在；系统里实际有:$found_tty"
+        warn "  → 把 config/env 的 ROBOT_PORT 改成实际设备（犀牛派 A1 常见 /dev/ttyCH343USB0），再重跑本脚本"
+    else
+        warn "未找到 $ROBOT_PORT（也没有 ttyACM/ttyCH343USB/ttyUSB 设备）—— 检查舵机转接板 USB、底盘电池"
+    fi
+fi
+
+if id -nG 2>/dev/null | tr ' ' '\n' | grep -qx dialout; then
+    ok "当前用户在 dialout 组（串口可读写）"
+else
+    warn "当前用户 $(id -un) 不在 dialout 组 → 打开串口会 Permission denied"
+    warn "  → sudo usermod -aG dialout $(id -un) ，然后重新登录 SSH（或 newgrp dialout）生效"
 fi
 
 CALIB="$HOME/.cache/huggingface/lerobot/calibration/robots/lekiwi/$ROBOT_ID.json"

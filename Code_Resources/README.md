@@ -103,16 +103,17 @@ The script auto-generates `config/env` (copied from `env.example`) and clones le
 sh scripts/a1_detect.sh
 ```
 
-Expected: the last section gives suggested values:
+Expected: the last section gives suggested values (the port name depends on the board):
 
 ```
-== 4. 建议写入 config/env 的值 ==
-  ROBOT_PORT=/dev/ttyACM0        # 若上面列出的编号不同，按实际改
-  CAMERA_WRIST=<下面 by-id 里能出图的那个>
+== 5. 建议写入 config/env 的值 ==
+  ROBOT_PORT=/dev/ttyCH343USB0   # 第 1 段检测到的实际串口
+  CAMERA_WRIST=<第 3 段 by-id 别名，且第 4 段标「可采集」的那个>
 ```
 
-- Section 1 `ls -l /dev/ttyACM*` should list exactly **one** `/dev/ttyACM0` (servo bus); if the number differs, set `ROBOT_PORT` accordingly
-- Section 2 lists `/dev/v4l/by-id/` aliases; pick the one marked 可采集 in section 3; **no camera → leave `CAMERA_WRIST` blank (= camera disabled)**
+- Section 1 lists the servo-bus serial port: plain Linux uses `/dev/ttyACM0`; **Rhino Pi A1 (WCH ch343 vendor driver) uses `/dev/ttyCH343USB0`** (no `/dev/ttyACM*`, no `/dev/serial/by-id/`); if there are several, unplug/replug to tell them apart
+- Section 2 checks serial permissions: expect `[ok] 当前用户 xxx 在 dialout 组`; if `[!]`, run `sudo usermod -aG dialout aidlux` then re-login over SSH (or `newgrp dialout`)
+- Section 3/4: `/dev/v4l/by-id/` aliases + try each `/dev/video*`; pick the one marked 可采集 for `CAMERA_WRIST`; **no camera → leave it blank (= camera disabled)**
 
 **⑤ Edit `config/env` — only 2 keys on the board side**
 
@@ -122,8 +123,8 @@ vi config/env
 
 | Key | Set to | Where the value comes from |
 | --- | --- | --- |
-| `ROBOT_PORT` | servo bus port, default `/dev/ttyACM0` | `/dev/ttyACM*` listed in ④ `a1_detect.sh` section 1 (usually no change needed) |
-| `CAMERA_WRIST` | wrist camera `/dev/v4l/by-id/...` alias; **blank = camera disabled** | ④ `a1_detect.sh` section 2/3 (the one marked 可采集) |
+| `ROBOT_PORT` | servo bus port; template default `/dev/ttyACM0`, **Rhino Pi A1 measured as `/dev/ttyCH343USB0`** | the device listed in ④ `a1_detect.sh` section 1 (copy the section 5 suggestion) |
+| `CAMERA_WRIST` | wrist camera `/dev/v4l/by-id/...` alias; **blank = camera disabled** | ④ `a1_detect.sh` section 3/4 (the one marked 可采集) |
 
 Not needed on the board side: `BOARD_IP` / `BOARD_USER` / `LEADER_PORT` (PC side; each machine has its own `config/env`),
 `ROBOT_ID` (default `my_kiwi`), `CONNECTION_TIME_S` (keep `3600`; don't revert to the upstream default 30).
@@ -353,7 +354,7 @@ A single file shared by shell / Python / PowerShell (PowerShell parses it via a 
 | `LEROBOT_DIR` | `$HOME/lerobot` | Path to the lerobot code |
 | `LEROBOT_COMMIT` | `53feaef37b67e8f4c23b6953e880ff535e39d6fe` | Pinned lerobot commit — full 40-char SHA required (must match on both ends) |
 | `ROBOT_ID` | `my_kiwi` | Calibration ID for the follower (board side) |
-| `ROBOT_PORT` | `/dev/ttyACM0` | Servo bus serial port (board side) |
+| `ROBOT_PORT` | `/dev/ttyACM0` (`/dev/ttyCH343USB0` on Rhino Pi A1) | Servo bus serial port (board side); trust `a1_detect.sh` section 5 |
 | `CAMERA_WRIST` | empty | Wrist camera; **leave empty = camera disabled** |
 | `CAMERA_FPS` / `CAMERA_WIDTH` / `CAMERA_HEIGHT` / `CAMERA_ROTATE` | `30 / 480 / 640 / 90` | Camera parameters |
 | `ZMQ_CMD_PORT` / `ZMQ_OBS_PORT` | `5555 / 5556` | ZMQ ports |

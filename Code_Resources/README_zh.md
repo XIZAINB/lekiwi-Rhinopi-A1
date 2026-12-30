@@ -105,16 +105,17 @@ sh scripts/a1_bootstrap.sh
 sh scripts/a1_detect.sh
 ```
 
-结果：最后一段直接给出建议值：
+结果：最后一段直接给出建议值（串口名以实测为准）：
 
 ```
-== 4. 建议写入 config/env 的值 ==
-  ROBOT_PORT=/dev/ttyACM0        # 若上面列出的编号不同，按实际改
-  CAMERA_WRIST=<下面 by-id 里能出图的那个>
+== 5. 建议写入 config/env 的值 ==
+  ROBOT_PORT=/dev/ttyCH343USB0   # 第 1 段检测到的实际串口
+  CAMERA_WRIST=<第 3 段 by-id 别名，且第 4 段标「可采集」的那个>
 ```
 
-- 第 1 段 `ls -l /dev/ttyACM*` 应只有**一个** `/dev/ttyACM0`（舵机总线）；编号不同就把 `ROBOT_PORT` 改成实际的
-- 第 2 段列 `/dev/v4l/by-id/` 别名，挑第 3 段里标「可采集」的那个；**没接相机则 `CAMERA_WRIST` 留空（= 不启用相机）**
+- 第 1 段列出舵机总线串口：普通 Linux 是 `/dev/ttyACM0`；**犀牛派 A1（WCH ch343 厂商驱动）是 `/dev/ttyCH343USB0`**（没有 `/dev/ttyACM*`，也没有 `/dev/serial/by-id/`）；有多个就拔插对比确认
+- 第 2 段查串口权限：要看到 `[ok] 当前用户 xxx 在 dialout 组`；若 `[!]`，按提示 `sudo usermod -aG dialout aidlux` 后重新 SSH 登录（或 `newgrp dialout`）生效
+- 第 3/4 段：`/dev/v4l/by-id/` 别名 + 逐个试开 `/dev/video*`，挑标「可采集」的那个填 `CAMERA_WRIST`；**没接相机则留空（= 不启用相机）**
 
 **⑤ 改 `config/env` —— 板端只改这 2 项**
 
@@ -124,8 +125,8 @@ vi config/env
 
 | 要改的键 | 改成什么 | 值从哪来 |
 | --- | --- | --- |
-| `ROBOT_PORT` | 舵机总线串口，默认 `/dev/ttyACM0` | ④ `a1_detect.sh` 第 1 段列出的 `/dev/ttyACM*`（一般不用改） |
-| `CAMERA_WRIST` | 腕部相机 `/dev/v4l/by-id/...` 别名；**留空 = 不启用相机** | ④ `a1_detect.sh` 第 2/3 段（标「可采集」的那个） |
+| `ROBOT_PORT` | 舵机总线串口；模板默认 `/dev/ttyACM0`，**犀牛派 A1 实测是 `/dev/ttyCH343USB0`** | ④ `a1_detect.sh` 第 1 段列出的实际设备（第 5 段的建议值直接照拄） |
+| `CAMERA_WRIST` | 腕部相机 `/dev/v4l/by-id/...` 别名；**留空 = 不启用相机** | ④ `a1_detect.sh` 第 3/4 段（标「可采集」的那个） |
 
 板端**不用改**的：`BOARD_IP` / `BOARD_USER` / `LEADER_PORT`（这些是电脑端用的，每台机器各有自己的 `config/env`）、
 `ROBOT_ID`（默认 `my_kiwi`）、`CONNECTION_TIME_S`（保持 `3600`，别改回上游默认的 30）。
@@ -355,7 +356,7 @@ Test-NetConnection 192.168.112.249 -Port 5555
 | `LEROBOT_DIR` | `$HOME/lerobot` | lerobot 代码路径 |
 | `LEROBOT_COMMIT` | `53feaef37b67e8f4c23b6953e880ff535e39d6fe` | 固定的 lerobot commit，必须写完整 40 位 SHA（两端必须一致） |
 | `ROBOT_ID` | `my_kiwi` | follower 的校准 ID（板端） |
-| `ROBOT_PORT` | `/dev/ttyACM0` | 舵机总线串口（板端） |
+| `ROBOT_PORT` | `/dev/ttyACM0`（犀牛派 A1 为 `/dev/ttyCH343USB0`） | 舵机总线串口（板端）；以 `a1_detect.sh` 第 5 段建议值为准 |
 | `CAMERA_WRIST` | 空 | 腕部相机；**留空 = 不启用相机** |
 | `CAMERA_FPS` / `CAMERA_WIDTH` / `CAMERA_HEIGHT` / `CAMERA_ROTATE` | `30 / 480 / 640 / 90` | 相机参数 |
 | `ZMQ_CMD_PORT` / `ZMQ_OBS_PORT` | `5555 / 5556` | ZMQ 端口 |

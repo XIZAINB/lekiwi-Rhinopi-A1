@@ -8,6 +8,8 @@
 | --- | --- |
 | `EOFError: EOF when reading a line` | 后台启动时缺 stdin，上游 `connect()` 会 `input()` 问是否复用校准文件。本仓库的 `a1_host.py` 已自动处理（非 tty 时回空回车）；若你绕过它直接跑 `python -m ...lekiwi_host`，需自己 `echo \|` 喂一行 |
 | `未找到 follower 校准文件` | 先跑 `sh scripts/a1_calibrate.sh`。校准是每台机器的独有数据，不会随仓库分发 |
+| `7/7 自检` 报 `[!] 未找到 /dev/ttyACM0`（`a1_detect.sh` 也找不到 `/dev/ttyACM*`） | 犀牛派 A1 装的是 WCH **ch343 厂商驱动**：`lsusb` 是 `1a86:55d3`，`/proc/devices` 里是 `170 ttyCH343USB`（不是 `166 ttyACM`），设备节点是 **`/dev/ttyCH343USB0`**，且没有 `/dev/serial/by-id/`。把 `config/env` 的 `ROBOT_PORT` 改成 `/dev/ttyCH343USB0`（`sh scripts/a1_detect.sh` 第 1/5 段会给实际设备和建议值） |
+| 打开串口报 `Permission denied`（`/dev/ttyCH343USB0` 是 `root:dialout 660`，`aidlux` 不在 `dialout` 组） | `sudo usermod -aG dialout aidlux` 后**重新 SSH 登录**（或临时 `newgrp dialout`）生效；`sh scripts/a1_detect.sh` 第 2 段会检查并提示。也可加 udev 规则 `/etc/udev/rules.d/99-lekiwi-servo.rules`：`SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", GROUP="dialout", MODE="0660"`，再 `sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=tty`（用户仍需在 `dialout` 组） |
 | `Failed to open OpenCVCamera(...)` | 采集节点不是 `video0`。跑 `sh scripts/a1_detect.sh`，用 `/dev/v4l/by-id/` 别名回填 `CAMERA_WRIST`；只想先跑底盘就把 `CAMERA_WRIST` 留空 |
 | 相机"能打开但读不到帧" | 板载 ISP / 管理节点（`cam-req-mgr`、`cam_sync` 之类）占了 `video0/video1`，换到 USB 相机对应节点 |
 | `Address already in use` | 5555/5556 被占用：`sh scripts/a1_host.sh stop` 再起 |
