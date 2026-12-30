@@ -109,16 +109,17 @@ sh scripts/a1_detect.sh
 
 ```
 == 5. 建议写入 config/env 的值 ==
-  ROBOT_PORT=/dev/ttyCH343USB0   # 第 1 段检测到的实际串口
-  CAMERA_WRIST=<第 3 段 by-id 别名，且第 4 段标「可采集」的那个>
+  ROBOT_PORT=/dev/ttyCH343USB0                              # 第 1 段检测到的实际串口
+  CAMERA_WRIST=/dev/v4l/by-id/usb-...-video-index0          # 第 4 段标「可采集」的那个
 ```
 
 - 第 1 段列出舵机总线串口：普通 Linux 是 `/dev/ttyACM0`；**犀牛派 A1（WCH ch343 厂商驱动）是 `/dev/ttyCH343USB0`**（没有 `/dev/ttyACM*`，也没有 `/dev/serial/by-id/`）；有多个就拔插对比确认
 - 第 2 段查串口权限：要看到 `[ok] 当前用户 xxx 在 dialout 组`；若 `[!]`，按提示 `sudo usermod -aG dialout aidlux` 后重新 SSH 登录（或 `newgrp dialout`）生效
 - 第 3/4 段：列 `/dev/v4l/by-id/` 别名并逐个试开 `/dev/video*`（每个 video 后面标出对应的 by-id 别名，标「可采集」的那个即可用）
-- 第 5 段**直接给出 `CAMERA_WRIST=...` 建议值**（照抄即可）；没接相机则留空（= 不启用相机）
+- 第 5 段**直接给出 `CAMERA_WRIST=...` 建议值**；没接相机则留空（= 不启用相机）
+- 第 6 段会把这两个建议值**自动回填进 `config/env`**（`ROBOT_PORT` / `CAMERA_WRIST`，只改这两行，其它不动）；看到 `[ok] 已回填 config/env: ...` 就配好了，**下面 ⑤ 可跳过**
 
-**⑤ 改 `config/env` —— 板端只改这 2 项**
+**⑤ 改 `config/env` —— 板端只改这 2 项（④ 第 6 段已自动回填，成功可跳过）**
 
 ```bash
 vi config/env
@@ -126,7 +127,7 @@ vi config/env
 
 | 要改的键 | 改成什么 | 值从哪来 |
 | --- | --- | --- |
-| `ROBOT_PORT` | 舵机总线串口；模板默认 `/dev/ttyACM0`，**犀牛派 A1 实测是 `/dev/ttyCH343USB0`** | ④ `a1_detect.sh` 第 1 段列出的实际设备（第 5 段的建议值直接照拄） |
+| `ROBOT_PORT` | 舵机总线串口；模板默认 `/dev/ttyACM0`，**犀牛派 A1 实测是 `/dev/ttyCH343USB0`** | ④ `a1_detect.sh` 第 1 段列出的实际设备（第 5 段的建议值直接照抄） |
 | `CAMERA_WRIST` | 腕部相机 `/dev/v4l/by-id/...` 别名；**留空 = 不启用相机** | ④ `a1_detect.sh` 第 5 段的建议值（第 4 段能看到每个 video 的 by-id 对应关系） |
 
 板端**不用改**的：`BOARD_IP` / `BOARD_USER` / `LEADER_PORT`（这些是电脑端用的，每台机器各有自己的 `config/env`）、

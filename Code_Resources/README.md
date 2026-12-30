@@ -107,16 +107,17 @@ Expected: the last section gives suggested values (the port name depends on the 
 
 ```
 == 5. 建议写入 config/env 的值 ==
-  ROBOT_PORT=/dev/ttyCH343USB0   # 第 1 段检测到的实际串口
-  CAMERA_WRIST=<第 3 段 by-id 别名，且第 4 段标「可采集」的那个>
+  ROBOT_PORT=/dev/ttyCH343USB0                              # 第 1 段检测到的实际串口
+  CAMERA_WRIST=/dev/v4l/by-id/usb-...-video-index0          # 第 4 段标「可采集」的那个
 ```
 
 - Section 1 lists the servo-bus serial port: plain Linux uses `/dev/ttyACM0`; **Rhino Pi A1 (WCH ch343 vendor driver) uses `/dev/ttyCH343USB0`** (no `/dev/ttyACM*`, no `/dev/serial/by-id/`); if there are several, unplug/replug to tell them apart
 - Section 2 checks serial permissions: expect `[ok] 当前用户 xxx 在 dialout 组`; if `[!]`, run `sudo usermod -aG dialout aidlux` then re-login over SSH (or `newgrp dialout`)
 - Section 3/4: lists `/dev/v4l/by-id/` aliases and tries each `/dev/video*` (each video shows its by-id alias next to it; the one marked 可采集 is the working one)
-- Section 5 **directly prints `CAMERA_WRIST=...`** (just copy it); **no camera → leave it blank (= camera disabled)**
+- Section 5 **directly prints `CAMERA_WRIST=...`**; **no camera → leave it blank (= camera disabled)**
+- Section 6 **writes both values back into `config/env` automatically** (`ROBOT_PORT` / `CAMERA_WRIST`, only those two lines are touched); once you see `[ok] 已回填 config/env: ...` the config is done — **step ⑤ below can be skipped**
 
-**⑤ Edit `config/env` — only 2 keys on the board side**
+**⑤ Edit `config/env` — only 2 keys on the board side (section 6 auto-filled it; skip if you saw `[ok]`)**
 
 ```bash
 vi config/env

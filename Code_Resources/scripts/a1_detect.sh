@@ -10,6 +10,24 @@ PY="$LEROBOT_DIR/.venv/bin/python"
 
 step() { printf '\n\033[36m== %s ==\033[0m\n' "$1"; }
 
+# 把 config/env 里的 KEY 回填为 VALUE（只改那一行，保留注释和其它行）
+set_env_value() {
+    _f="$REPO_DIR/config/env"; _k="$1"; _v="$2"
+    if ! grep -q "^${_k}=" "$_f"; then
+        printf '%s=%s\n' "$_k" "$_v" >> "$_f"
+        echo "  [ok] 已回填 config/env: ${_k}=${_v}（新增）"
+        return 0
+    fi
+    _cur=$(grep "^${_k}=" "$_f" | head -n 1 | cut -d= -f2-)
+    if [ "$_cur" = "$_v" ]; then
+        echo "  [=] ${_k} 已是 ${_v}，无需修改"
+        return 0
+    fi
+    _tmp="${_f}.tmp.$$"
+    awk -v k="$_k" -v v="$_v" 'BEGIN{FS=OFS="="} $1==k {print k "=" v; next} {print}' "$_f" > "$_tmp" && mv "$_tmp" "$_f"
+    echo "  [ok] 已回填 config/env: ${_k}=${_v}（原 ${_cur}）"
+}
+
 # 舵机总线串口可能的名字：
 #   /dev/ttyACM*       —— 通用 Linux（cdc-acm 驱动），如 /dev/ttyACM0
 #   /dev/ttyCH343USB*  —— WCH ch343 厂商驱动（犀牛派 A1 实测），如 /dev/ttyCH343USB0
@@ -131,3 +149,38 @@ fi
 echo
 echo "  提示：优先用 /dev/v4l/by-id/ 下的别名，不要用 /dev/videoN ——"
 echo "        板载 ISP/管理节点常占用 video0/video1（能打开却读不到帧），且重启后编号可能变。"
+
+step "6. 回填 config/env"
+ENV_FILE="$REPO_DIR/config/env"
+if [ ! -f "$ENV_FILE" ]; then
+    echo "  (没有 $ENV_FILE) —— 先跑 sh scripts/a1_bootstrap.sh 生成 config/env"
+else
+    TTY_COUNT=$(printf '%s\n' "$TTYS" | grep -c . || true)
+    if [ "$TTY_COUNT" -eq 1 ] && [ -n "$FIRST_TTY" ]; then
+        set_env_value ROBOT_PORT "$FIRST_TTY"
+    elif [ "$TTY_COUNT" -gt 1 ]; then
+        echo "  [!] 检测到多个串口，无法自动确定 ROBOT_PORT —— 请按第 1 段手动改 config/env"
+    else
+        echo "  [!] 没检测到串口设备，ROBOT_PORT 不动"
+    fi
+
+    if [ -n "$CAM_SUGGEST" ]; then
+        set_env_value CAMERA_WRIST "$CAM_SUGGEST"
+    else
+        _cur_cam=$(grep '^CAMERA_WRIST=' "$ENV_FILE" | head -n 1 | cut -d= -f2-)
+        case "$_cur_cam" in
+            *EXAMPLE*)
+                set_env_value CAMERA_WRIST ""
+                echo "  [!] 没检测到能出图的摄像头：已清掉占位符 CAMERA_WRIST（留空 = 不启用相机）"
+                ;;
+            "")
+                echo "  [=] 没检测到能出图的摄像头：CAMERA_WRIST 已是空（= 不启用相机）"
+                ;;
+            *)
+                echo "  [!] 没检测到能出图的摄像头：保留现有 CAMERA_WRIST=$_cur_cam（若已拔掉可手动置空）"
+                ;;
+        esac
+    fi
+    echo
+    echo "  下一步：sh scripts/a1_calibrate.sh（首次校准 follower）→ sh scripts/a1_host.sh start"
+fi
