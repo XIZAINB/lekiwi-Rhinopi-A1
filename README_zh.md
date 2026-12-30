@@ -192,6 +192,7 @@ sh Code_Resources/scripts/a1_detect.sh
 - 第 3/4 段：列 `/dev/v4l/by-id/` 别名并逐个试开 `/dev/video*`（每个 video 后面标出对应的 by-id 别名，标「可采集」的那个即可用）
 - 第 5 段**直接给出 `CAMERA_WRIST=...` 建议值**；没接相机则留空（= 不启用相机）
 - 第 6 段会把这两个建议值**自动回填进 `config/env`**（`ROBOT_PORT` / `CAMERA_WRIST`，只改这两行，其它不动）；看到 `[ok] 已回填 config/env: ...` 就配好了，**下面 ⑤ 可跳过**
+- 第 7 段给**检查结论**：`[ok] 环境就绪` 才表示识别到设备并回填完成；未就绪（串口没识别 / 不在 dialout 组）会列出要检查的项并以退出码 1 结束，修好后重跑本脚本
 
 **⑤ 改 `Code_Resources/config/env` —— 板端只改这 2 项（④ 第 6 段已自动回填，成功可跳过）**
 

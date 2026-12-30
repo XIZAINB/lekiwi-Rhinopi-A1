@@ -184,3 +184,32 @@ else
     echo
     echo "  下一步：sh scripts/a1_calibrate.sh（首次校准 follower）→ sh scripts/a1_host.sh start"
 fi
+
+step "7. 检查结论"
+READY=1
+if [ -z "$FIRST_TTY" ]; then
+    echo "  [x] 舵机总线串口：未识别"
+    echo "      → 请检查：① 舵机转接板 USB 是否插好  ② 底盘电池是否上电  ③ lsusb 是否能看到 1a86:55d3"
+    READY=0
+else
+    echo "  [ok] 舵机总线串口：$FIRST_TTY"
+fi
+if id -nG 2>/dev/null | tr ' ' '\n' | grep -qx dialout; then
+    echo "  [ok] 串口权限：当前用户 $(id -un) 在 dialout 组"
+else
+    echo "  [x] 串口权限：当前用户 $(id -un) 不在 dialout 组"
+    echo "      → 执行 sudo usermod -aG dialout $(id -un) ，然后重新登录 SSH（或 newgrp dialout）"
+    READY=0
+fi
+if [ -n "$CAM_SUGGEST" ]; then
+    echo "  [ok] 腕部相机：$CAM_SUGGEST"
+else
+    echo "  [i] 腕部相机：未识别（不阻塞；CAMERA_WRIST 留空 = 不启用相机）"
+fi
+echo
+if [ "$READY" -eq 1 ]; then
+    echo "  [ok] 环境就绪：检测到的设备已写入 config/env；下一步 sh scripts/a1_calibrate.sh → sh scripts/a1_host.sh start"
+else
+    echo "  [x] 环境未就绪：请先按上面 [x] 项检查接入/权限，修好后重跑 sh scripts/a1_detect.sh"
+    exit 1
+fi

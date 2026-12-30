@@ -190,6 +190,7 @@ Expected: the last section gives suggested values (the port name depends on the 
 - Section 3/4: lists `/dev/v4l/by-id/` aliases and tries each `/dev/video*` (each video shows its by-id alias next to it; the one marked 可采集 is the working one)
 - Section 5 **directly prints `CAMERA_WRIST=...`**; **no camera → leave it blank (= camera disabled)**
 - Section 6 **writes both values back into `config/env` automatically** (`ROBOT_PORT` / `CAMERA_WRIST`, only those two lines are touched); once you see `[ok] 已回填 config/env: ...` the config is done — **step ⑤ below can be skipped**
+- Section 7 prints the **verdict**: `[ok] 环境就绪` means devices were detected and written to `config/env`; if not ready (serial missing / not in `dialout` group) it lists what to check and exits with code 1 — fix and re-run
 
 **⑤ Edit `Code_Resources/config/env` — only 2 keys on the board side (section 6 auto-filled it; skip if you saw `[ok]`)**
 
