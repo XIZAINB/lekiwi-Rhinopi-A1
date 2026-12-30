@@ -69,35 +69,81 @@
 
 ### 第 1 步 · 板卡端（T1）
 
-```bash
-ssh <BOARD_USER>@<BOARD_IP>
+**① 查板卡 IP**（记下来，第 2 步要填进电脑端 `config/env` 的 `BOARD_IP`）
 
+```bash
+hostname -I        # 形如 192.168.112.249
+```
+
+**② 克隆仓库**
+
+```bash
+ssh aidlux@<BOARD_IP>
 git clone https://github.com/XIZAINB/lekiwi-Rhinopi-A1.git ~/LeKiwi_A1
 cd ~/LeKiwi_A1/Code_Resources
+```
 
-# 一次性环境准备（可重复执行）：apt 依赖 → uv → clone lerobot@<commit> → uv sync → 瘦身 → 自检
+结果：`ls scripts` 能看到 `a1_bootstrap.sh` / `a1_detect.sh` / `a1_calibrate.sh` / `a1_host.sh`。
+
+**③ 一次性搭环境**（可重复执行，3~5 分钟）
+
+```bash
 sh scripts/a1_bootstrap.sh
 ```
 
-脚本会自动生成 `config/env`（从 `env.example` 复制）。**你只需改这一个文件**：
-
-```bash
-vi config/env          # 关键项：CAMERA_WRIST（可先跑 sh scripts/a1_detect.sh 拿建议值）
-sh scripts/a1_detect.sh
-```
+结果：依次打印 `== 1/7 ==` ~ `== 7/7 ==`，中间出现 `[ok] 依赖安装完成`、`[ok] lerobot 可导入`，最后打印 `== 下一步 ==`。
+`7/7 自检` 里的 `[!]`（缺 `CAMERA_WRIST` / 缺校准文件 / `host 未运行`）此时**属正常** —— 正是后面几步要做的。
+脚本会自动生成 `config/env`（从 `env.example` 复制）并把 lerobot 克隆到 `~/lerobot`。
 
 > 脚本会自动做「瘦身」：把 CUDA 版 torch 换成 CPU 版并清掉 `nvidia`/`cuda`/`triton`。
 > A1 没有 NVIDIA GPU，不瘦身的话 `uv sync` 会多下 ~3.4 GB。
 > 实测 venv 从 **4.7 GB → 848 MB**，遥操作不受影响。跳过瘦身：`SLIM_VENV=0 sh scripts/a1_bootstrap.sh`。
 
-第一次必须先校准 follower（交互式，会提示你怎么摆臂）。已有校准文件时会**自动跳过**，需强制重校加 `--recalibrate`：
+**④ 探测串口 / 相机，拿到要填的值**
 
 ```bash
-sh scripts/a1_calibrate.sh                # 无校准文件才会进入摆位流程
-sh scripts/a1_calibrate.sh --recalibrate  # 强制重新校准
+sh scripts/a1_detect.sh
 ```
 
-启动 host：
+结果：最后一段直接给出建议值：
+
+```
+== 4. 建议写入 config/env 的值 ==
+  ROBOT_PORT=/dev/ttyACM0        # 若上面列出的编号不同，按实际改
+  CAMERA_WRIST=<下面 by-id 里能出图的那个>
+```
+
+- 第 1 段 `ls -l /dev/ttyACM*` 应只有**一个** `/dev/ttyACM0`（舵机总线）；编号不同就把 `ROBOT_PORT` 改成实际的
+- 第 2 段列 `/dev/v4l/by-id/` 别名，挑第 3 段里标「可采集」的那个；**没接相机则 `CAMERA_WRIST` 留空（= 不启用相机）**
+
+**⑤ 改 `config/env` —— 板端只改这 2 项**
+
+```bash
+vi config/env
+```
+
+| 要改的键 | 改成什么 | 值从哪来 |
+| --- | --- | --- |
+| `ROBOT_PORT` | 舵机总线串口，默认 `/dev/ttyACM0` | ④ `a1_detect.sh` 第 1 段列出的 `/dev/ttyACM*`（一般不用改） |
+| `CAMERA_WRIST` | 腕部相机 `/dev/v4l/by-id/...` 别名；**留空 = 不启用相机** | ④ `a1_detect.sh` 第 2/3 段（标「可采集」的那个） |
+
+板端**不用改**的：`BOARD_IP` / `BOARD_USER` / `LEADER_PORT`（这些是电脑端用的，每台机器各有自己的 `config/env`）、
+`ROBOT_ID`（默认 `my_kiwi`）、`CONNECTION_TIME_S`（保持 `3600`，别改回上游默认的 30）。
+
+**⑥ 校准 follower 臂**（第一次必做；交互式，需要人在旁边；**底盘电池先上电**）
+
+「校准」就是执行这一条命令，脚本会一步步提示怎么摆臂（已有校准文件会自动跳过，需强制重校加 `--recalibrate`）：
+
+```bash
+sh scripts/a1_calibrate.sh
+```
+
+过程：① 每个关节推到两端硬限位、再回到行程正中间 → 按回车（定零点）；
+② 每个关节两个方向都推到硬限位（夹爪开↔合）→ 按回车结束。
+结果：打印 `[ok] 校准文件: ~/.cache/huggingface/lerobot/calibration/robots/lekiwi/my_kiwi.json`。
+**校准完只需接着做 ⑦ 起 host**；若后面接了 leader 臂（第 3 步），任意一侧重新校准后必须重跑 `zero_align.ps1` 做零点对齐。
+
+**⑦ 启动 host**
 
 ```bash
 sh scripts/a1_host.sh start     # 后台启动
@@ -106,7 +152,7 @@ sh scripts/a1_host.sh log       # tail -f
 sh scripts/a1_host.sh stop      # 停止（扭矩会保持，见下）
 ```
 
-看到 `[ok] host 就绪（ZMQ 端口 5555 已监听）` 即成功。
+结果：打印 `[ok] host 就绪（ZMQ 端口 5555 已监听）` 即成功。
 
 > 就绪判据用的是**端口监听**，不是日志文案 —— 上游把 `Waiting for commands...` 打在 INFO 级别，默认不输出。
 
@@ -115,26 +161,45 @@ sh scripts/a1_host.sh stop      # 停止（扭矩会保持，见下）
 
 ### 第 2 步 · 电脑端（T2）
 
+**① 克隆仓库**
+
 ```powershell
 git clone https://github.com/XIZAINB/lekiwi-Rhinopi-A1.git C:\LeKiwi_A1
 cd C:\LeKiwi_A1\Code_Resources
+```
 
-# 一次性环境准备（可重复执行）：uv → clone lerobot → uv sync → 探测 COM 口 → 自检
+**② 一次性搭环境**（可重复执行）
+
+```powershell
 powershell -ExecutionPolicy Bypass -File scripts\win_bootstrap.ps1
 ```
 
-编辑 `config\env`，填入板卡信息：
+结果：依次打印 `== 1/7 ==` ~ `== 7/7 ==`，中间出现 `[ok] checkout: 53feaef ...`、`[ok] 依赖安装完成`、`[ok] lerobot 可导入`；
+`5/7 串口设备` 会把候选 leader 串口自动写进 `config\env` 的 `LEADER_PORT`；
+末尾 `[!]`（`BOARD_IP 还是示例值`、`缺少 leader 校准文件`）**属正常**，往下走即可。
 
-```ini
-BOARD_IP=192.168.1.100
-BOARD_USER=aidlux
+**③ 改 `config\env` —— 电脑端只改这 2 项（`LEADER_PORT` 一般已自动填好）**
+
+```powershell
+notepad config\env
 ```
 
-先用纯键盘验证底盘与相机（不需要 leader 臂）：
+| 要改的键 | 改成什么 | 值从哪来 |
+| --- | --- | --- |
+| `BOARD_IP` | 板卡实际 IP，如 `192.168.112.249` | 板卡上 `hostname -I` 的输出（第 1 步 ①） |
+| `BOARD_USER` | 板卡 SSH 用户名，默认 `aidlux` | AidLux 系统是 `aidlux`；Ubuntu 系统填板上用户名 |
+| `LEADER_PORT` | leader 臂串口，如 `COM37` | ② 的 `5/7 串口设备` 自动探测写入；也可 `win_bootstrap.ps1 -DetectOnly` 查看 |
+
+电脑端**不用改**的：`LEROBOT_DIR` / `LEROBOT_COMMIT`（默认即锁定版本）、`CAMERA_WRIST` / `ROBOT_PORT`（板端用的）。
+板卡与电脑需在**同一网段**（路由器不要开 AP 隔离）。
+
+**④ 纯键盘验证底盘 / 相机**（不需要 leader 臂）
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\teleop.ps1 -Keyboard
 ```
+
+结果：连上 host 后出现按键提示，按 `w/a/s/d` 底盘能动，`Ctrl+C` 退出。
 
 | 按键 | 作用 |
 | --- | --- |
@@ -149,19 +214,37 @@ powershell -ExecutionPolicy Bypass -File scripts\teleop.ps1 -Keyboard
 
 ### 第 3 步 · 接 leader 臂（T3）
 
+**① 确认 leader 串口**
+
 ```powershell
-# 1) leader 串口（换 USB 口会变，务必确认）
 powershell -ExecutionPolicy Bypass -File scripts\win_bootstrap.ps1 -DetectOnly
+```
 
-# 2) leader 校准（必须手按回车，脚本会提示）
+结果：打印 `[ok] 候选 leader 串口：COMxx`；与 `config\env` 的 `LEADER_PORT` 不一致就改它（换 USB 口后会变）。
+
+**② 校准 leader 臂**（交互式，按提示摆臂并按回车）
+
+```powershell
 powershell -ExecutionPolicy Bypass -File scripts\win_calibrate.ps1
+```
 
-# 3) 零点对齐：松扭矩 → 把两臂摆成同一姿势 → 一条命令完成测差/对齐/复测
+结果：打印 `[ok] 校准文件：C:\Users\<你>\.cache\huggingface\lerobot\calibration\teleoperators\so_leader\my_awesome_leader_arm.json`。
+
+**③ 零点对齐**（自动：SSH 停 host、松扭矩 → 提示把两臂摆成同一姿势 → 重启 host → 测差/对齐/复测）
+
+```powershell
 powershell -ExecutionPolicy Bypass -File scripts\zero_align.ps1
+```
 
-# 4) 遥操作
+结果：最后打印 `[ok] 对齐完成且残差在 1° 内`。
+
+**④ 遥操作**
+
+```powershell
 powershell -ExecutionPolicy Bypass -File scripts\teleop.ps1
 ```
+
+结果：拖 leader 臂，follower 跟着动；`Ctrl+C` 退出。
 
 > **任意一侧重新校准过，都必须重跑 `zero_align.ps1`**，否则遥操作会出现固定角度偏差。
 

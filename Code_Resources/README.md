@@ -67,35 +67,81 @@ The board and PC must be on the **same subnet**, and the router must not have AP
 
 ### Step 1 · Board side (T1)
 
-```bash
-ssh <BOARD_USER>@<BOARD_IP>
+**① Get the board IP** (note it down — you will fill it into `BOARD_IP` on the PC in Step 2)
 
+```bash
+hostname -I        # e.g. 192.168.112.249
+```
+
+**② Clone the repo**
+
+```bash
+ssh aidlux@<BOARD_IP>
 git clone https://github.com/XIZAINB/lekiwi-Rhinopi-A1.git ~/LeKiwi_A1
 cd ~/LeKiwi_A1/Code_Resources
+```
 
-# One-time environment setup (re-runnable): apt deps → uv → clone lerobot@<commit> → uv sync → slim → self-check
+Expected: `ls scripts` shows `a1_bootstrap.sh` / `a1_detect.sh` / `a1_calibrate.sh` / `a1_host.sh`.
+
+**③ One-time environment setup** (re-runnable, ~3–5 min)
+
+```bash
 sh scripts/a1_bootstrap.sh
 ```
 
-The script automatically generates `config/env` (copied from `env.example`). **It is the only file you need to edit**:
-
-```bash
-vi config/env          # Key items: CAMERA_WRIST (run sh scripts/a1_detect.sh first to get a suggested value)
-sh scripts/a1_detect.sh
-```
+Expected: prints `== 1/7 ==` … `== 7/7 ==`, including `[ok] 依赖安装完成` and `[ok] lerobot 可导入`, and ends with `== 下一步 ==`.
+The `[!]` lines in `7/7 自检` (missing `CAMERA_WRIST` / missing calibration file / `host 未运行`) are **normal at this point** — they are exactly what the next steps do.
+The script auto-generates `config/env` (copied from `env.example`) and clones lerobot into `~/lerobot`.
 
 > The script automatically "slims" the venv: it swaps the CUDA torch build for a CPU build and strips `nvidia`/`cuda`/`triton`.
 > The A1 has no NVIDIA GPU; without slimming, `uv sync` would download ~3.4 GB extra.
 > Measured venv size dropped from **4.7 GB to 848 MB**, with teleoperation unaffected. To skip slimming: `SLIM_VENV=0 sh scripts/a1_bootstrap.sh`.
 
-The follower must be calibrated the first time (interactive; the script will tell you how to position the arm). Calibration is **skipped automatically** when a calibration file already exists; force a recalibration with `--recalibrate`:
+**④ Probe serial port / camera to get the values to fill in**
 
 ```bash
-sh scripts/a1_calibrate.sh                # Only enters the pose flow if no calibration file exists
-sh scripts/a1_calibrate.sh --recalibrate  # Force recalibration
+sh scripts/a1_detect.sh
 ```
 
-Start the host:
+Expected: the last section gives suggested values:
+
+```
+== 4. 建议写入 config/env 的值 ==
+  ROBOT_PORT=/dev/ttyACM0        # 若上面列出的编号不同，按实际改
+  CAMERA_WRIST=<下面 by-id 里能出图的那个>
+```
+
+- Section 1 `ls -l /dev/ttyACM*` should list exactly **one** `/dev/ttyACM0` (servo bus); if the number differs, set `ROBOT_PORT` accordingly
+- Section 2 lists `/dev/v4l/by-id/` aliases; pick the one marked 可采集 in section 3; **no camera → leave `CAMERA_WRIST` blank (= camera disabled)**
+
+**⑤ Edit `config/env` — only 2 keys on the board side**
+
+```bash
+vi config/env
+```
+
+| Key | Set to | Where the value comes from |
+| --- | --- | --- |
+| `ROBOT_PORT` | servo bus port, default `/dev/ttyACM0` | `/dev/ttyACM*` listed in ④ `a1_detect.sh` section 1 (usually no change needed) |
+| `CAMERA_WRIST` | wrist camera `/dev/v4l/by-id/...` alias; **blank = camera disabled** | ④ `a1_detect.sh` section 2/3 (the one marked 可采集) |
+
+Not needed on the board side: `BOARD_IP` / `BOARD_USER` / `LEADER_PORT` (PC side; each machine has its own `config/env`),
+`ROBOT_ID` (default `my_kiwi`), `CONNECTION_TIME_S` (keep `3600`; don't revert to the upstream default 30).
+
+**⑥ Calibrate the follower arm** (first time only; interactive — a human is needed; **power on the base battery first**)
+
+"Calibration" means running this one command; the script walks you through the poses (it is **skipped automatically** when a calibration file exists; force with `--recalibrate`):
+
+```bash
+sh scripts/a1_calibrate.sh
+```
+
+Flow: ① push every joint to both hard stops, then back to the middle of its range → press Enter (sets the zero);
+② sweep every joint to both hard stops (gripper closed ↔ open) → press Enter to finish.
+Expected: prints `[ok] 校准文件: ~/.cache/huggingface/lerobot/calibration/robots/lekiwi/my_kiwi.json`.
+**After calibration just continue with ⑦ start host**; if you later attach the leader arm (Step 3), re-running `zero_align.ps1` is mandatory after any recalibration.
+
+**⑦ Start the host**
 
 ```bash
 sh scripts/a1_host.sh start     # Start in the background
@@ -104,7 +150,7 @@ sh scripts/a1_host.sh log       # tail -f
 sh scripts/a1_host.sh stop      # Stop (torque stays engaged, see below)
 ```
 
-Success is indicated by `[ok] host ready (ZMQ port 5555 listening)`.
+Expected: `[ok] host 就绪（ZMQ 端口 5555 已监听）` (readiness is judged by port listening, not log text).
 
 > Readiness is determined by **port listening** state, not log text — upstream prints `Waiting for commands...` at INFO level, which is suppressed by default.
 
@@ -113,26 +159,45 @@ Success is indicated by `[ok] host ready (ZMQ port 5555 listening)`.
 
 ### Step 2 · PC side (T2)
 
+**① Clone the repo**
+
 ```powershell
 git clone https://github.com/XIZAINB/lekiwi-Rhinopi-A1.git C:\LeKiwi_A1
 cd C:\LeKiwi_A1\Code_Resources
+```
 
-# One-time environment setup (re-runnable): uv → clone lerobot → uv sync → detect COM ports → self-check
+**② One-time environment setup** (re-runnable)
+
+```powershell
 powershell -ExecutionPolicy Bypass -File scripts\win_bootstrap.ps1
 ```
 
-Edit `config\env` and fill in the board info:
+Expected: prints `== 1/7 ==` … `== 7/7 ==`, including `[ok] checkout: 53feaef ...`, `[ok] 依赖安装完成`, `[ok] lerobot 可导入`;
+`5/7 串口设备` writes the detected leader COM port into `config\env` (`LEADER_PORT`);
+the trailing `[!]` notes (`BOARD_IP 还是示例值`, `缺少 leader 校准文件`) are **normal** — keep going.
 
-```ini
-BOARD_IP=192.168.1.100
-BOARD_USER=aidlux
+**③ Edit `config\env` — only 2 keys on the PC side (`LEADER_PORT` is usually auto-filled)**
+
+```powershell
+notepad config\env
 ```
 
-Verify the base and camera with keyboard-only control first (no leader arm needed):
+| Key | Set to | Where the value comes from |
+| --- | --- | --- |
+| `BOARD_IP` | the board's actual IP, e.g. `192.168.112.249` | output of `hostname -I` on the board (Step 1 ①) |
+| `BOARD_USER` | board SSH user, default `aidlux` | `aidlux` for AidLux images; your board user for Ubuntu |
+| `LEADER_PORT` | leader arm COM port, e.g. `COM37` | auto-detected by ② step `5/7 串口设备`; or check with `win_bootstrap.ps1 -DetectOnly` |
+
+Not needed on the PC side: `LEROBOT_DIR` / `LEROBOT_COMMIT` (defaults are the pinned version), `CAMERA_WRIST` / `ROBOT_PORT` (board-side).
+Board and PC must be **on the same subnet** (no router AP isolation).
+
+**④ Verify base / camera with keyboard-only control** (no leader arm needed)
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\teleop.ps1 -Keyboard
 ```
+
+Expected: once connected to the host you get key prompts; pressing `w/a/s/d` moves the base; `Ctrl+C` exits.
 
 | Key | Action |
 | --- | --- |
@@ -147,19 +212,37 @@ powershell -ExecutionPolicy Bypass -File scripts\teleop.ps1 -Keyboard
 
 ### Step 3 · Connect the leader arm (T3)
 
+**① Confirm the leader serial port**
+
 ```powershell
-# 1) Leader serial port (changes with USB port; double-check)
 powershell -ExecutionPolicy Bypass -File scripts\win_bootstrap.ps1 -DetectOnly
+```
 
-# 2) Leader calibration (press Enter manually; the script will prompt)
+Expected: prints `[ok] 候选 leader 串口：COMxx`; if it differs from `LEADER_PORT` in `config\env`, update it (it changes with the USB port).
+
+**② Calibrate the leader arm** (interactive — follow the prompts, press Enter manually)
+
+```powershell
 powershell -ExecutionPolicy Bypass -File scripts\win_calibrate.ps1
+```
 
-# 3) Zero alignment: release torque → pose both arms identically → measure/align/re-verify in one command
+Expected: prints `[ok] 校准文件：C:\Users\<you>\.cache\huggingface\lerobot\calibration\teleoperators\so_leader\my_awesome_leader_arm.json`.
+
+**③ Zero alignment** (automatic: SSH stop host, release torque → prompt to pose both arms identically → restart host → measure/align/re-verify)
+
+```powershell
 powershell -ExecutionPolicy Bypass -File scripts\zero_align.ps1
+```
 
-# 4) Teleoperate
+Expected: ends with `[ok] 对齐完成且残差在 1° 内`.
+
+**④ Teleoperate**
+
+```powershell
 powershell -ExecutionPolicy Bypass -File scripts\teleop.ps1
 ```
+
+Expected: the follower mirrors the leader arm; `Ctrl+C` exits.
 
 > **After recalibrating either side, you MUST re-run `zero_align.ps1`**, otherwise teleoperation will show a fixed angular offset.
 
