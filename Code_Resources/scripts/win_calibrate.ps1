@@ -35,6 +35,9 @@ leader 校准流程（必须人在旁边操作）
    → 需要重校就输 c
 
 2) 【中间位姿】每个关节先推到两端硬限位，再回到行程正中间
+   参考姿势（和 follower 校准时摆一样，之后 zero_align 才对得上）：
+     shoulder_pan 朝正前 / shoulder_lift 竖直向上 / elbow_flex 小臂水平 /
+     wrist_flex 水平 / wrist_roll 随便 / gripper 半开
    → 然后才按回车（这一步决定零点，别偷懒）
 
 3) 【扫行程】除 wrist_roll 外，每个关节都要

@@ -138,7 +138,17 @@ def main() -> int:
     print(f"机器人: id={robot_cfg.id} port={robot_cfg.port}")
     print(f"校准文件: {robot.calibration_fpath}")
 
-    robot.bus.connect()
+    try:
+        robot.bus.connect()
+    except (ConnectionError, OSError) as exc:
+        print()
+        print(f"[x] 连不上舵机总线 {robot_cfg.port}: {exc}")
+        print("    请检查：")
+        print("      ① host 是否在运行占着串口 → sh scripts/a1_host.sh stop")
+        print("      ② 底盘电池是否上电（舵机没电不会回包）")
+        print("      ③ 串口对不对 → sh scripts/a1_detect.sh")
+        return 1
+
     try:
         if force or not robot.is_calibrated:
             builtins.input = _guide_input

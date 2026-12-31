@@ -10,6 +10,7 @@
 | `未找到 follower 校准文件` | 先跑 `sh scripts/a1_calibrate.sh`。校准是每台机器的独有数据，不会随仓库分发 |
 | `7/7 自检` 报 `[!] 未找到 /dev/ttyACM0`（`a1_detect.sh` 也找不到 `/dev/ttyACM*`） | 犀牛派 A1 装的是 WCH **ch343 厂商驱动**：`lsusb` 是 `1a86:55d3`，`/proc/devices` 里是 `170 ttyCH343USB`（不是 `166 ttyACM`），设备节点是 **`/dev/ttyCH343USB0`**，且没有 `/dev/serial/by-id/`。把 `config/env` 的 `ROBOT_PORT` 改成 `/dev/ttyCH343USB0`（`sh scripts/a1_detect.sh` 第 1/5 段会给实际设备和建议值） |
 | 打开串口报 `Permission denied`（`/dev/ttyCH343USB0` 是 `root:dialout 660`，`aidlux` 不在 `dialout` 组） | `sudo usermod -aG dialout aidlux` 后**重新 SSH 登录**（或临时 `newgrp dialout`）生效；`sh scripts/a1_detect.sh` 第 2 段会检查并提示。也可加 udev 规则 `/etc/udev/rules.d/99-lekiwi-servo.rules`：`SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d3", GROUP="dialout", MODE="0660"`，再 `sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=tty`（用户仍需在 `dialout` 组） |
+| `a1_calibrate.sh` 报 `Could not connect on port '/dev/ttyCH343USB0'` / `There is no status packet!` | 串口没响应：① **host 还在跑**占着串口（`sh scripts/a1_host.sh stop`；新版 `a1_calibrate.sh` 会自动先停）② 底盘电池没上电 ③ 串口名不对（`sh scripts/a1_detect.sh`） |
 | `Failed to open OpenCVCamera(...)` | 采集节点不是 `video0`。跑 `sh scripts/a1_detect.sh`，用 `/dev/v4l/by-id/` 别名回填 `CAMERA_WRIST`；只想先跑底盘就把 `CAMERA_WRIST` 留空 |
 | 相机"能打开但读不到帧" | 板载 ISP / 管理节点（`cam-req-mgr`、`cam_sync` 之类）占了 `video0/video1`，换到 USB 相机对应节点 |
 | `Address already in use` | 5555/5556 被占用：`sh scripts/a1_host.sh stop` 再起 |
@@ -48,6 +49,7 @@
 | 零点整体偏移几十度 | 中间位姿没"先推到两端再回中"，记录不对称 |
 | 拖 leader，follower 整体差一个固定角度 | 两侧参考位姿不一致 → 跑 `zero_align.ps1`。DEGREES 模式下 `角度=(raw-mid)*360/4095`，mid 不一致就是恒定偏移 |
 | 对齐后残差仍 > 1° | 两臂姿势没摆齐（尤其 `wrist_flex`）。松扭矩后重新摆，再跑一次 |
+| `zero_align.ps1` 报 `Magnitude 2194 exceeds 2047 (max for sign_bit_index=11)`，或某关节 delta 很大（如 `wrist_flex` 40°+） | `Homing_Offset` 是 ±2047 的符号-幅值：偏差太大既写不进，也说明**两侧校准的中间位姿不一致**（典型：`wrist_flex` 校准时没摆水平）。重校对应侧（板端 `a1_calibrate.sh --recalibrate` / 电脑端 `win_calibrate.ps1`，中间位姿按提示摆）→ 两臂摆成同一姿势 → 重跑 `zero_align.ps1`。新版 `align_leader_to_follower.py` 写入前会检查并给出提示，不再抛 traceback |
 | leader 部分舵机无响应（`missing ids: [1, 6]`） | 底座 / 夹爪那两根 3-pin 线没插到位。飞特总线两个接口并联，单个舵机不通信不会掐断下游，所以表现为"中间好、两头坏" |
 | 任意一侧重新校准后出现固定偏差 | 必须重跑 `zero_align.ps1` |
 

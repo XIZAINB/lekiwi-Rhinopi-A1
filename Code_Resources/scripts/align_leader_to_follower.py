@@ -85,21 +85,62 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\n[dry-run] 最大偏差 {worst:.2f}°，未写入。去掉 --dry-run 即执行对齐。")
         return 0
 
+    MAX_OFFSET = 2047  # Feetech Homing_Offset 为 11 位符号-幅值：[-2047, 2047]
+
+    def candidates(sign: int) -> dict[str, int]:
+        return {j: plan[j]["old"] - sign * plan[j]["delta_raw"] for j in JOINTS}
+
+    # ---- 写入前检查，避免写一半炸掉（会留下半对齐状态） ----
+    big = {j: f_val[j] - l_val[j] for j in JOINTS if abs(f_val[j] - l_val[j]) > 20.0}
+    if big:
+        print("\n[x] 以下关节偏差 > 20°，不像零点偏差 —— 多半是两侧「校准的中间位姿」不一致，或姿势没摆成一样：")
+        for j, d in big.items():
+            print(f"    - {j}: delta {d:+.2f}°（leader {l_val[j]:.2f}° / follower {f_val[j]:.2f}°）")
+        print("    处理：")
+        print("      ① 确认两侧校准时「中间位姿」摆对（wrist_flex 水平、shoulder_lift 竖直向上…）")
+        print("      ② 重校对应侧：板端 sh scripts/a1_calibrate.sh --recalibrate")
+        print("                   电脑端 powershell -ExecutionPolicy Bypass -File scripts\\win_calibrate.ps1")
+        print("      ③ 两臂重摆成完全一样的姿势，再跑 zero_align.ps1")
+        bus.disconnect()
+        return 1
+
+    valid_signs = [s for s in (1, -1) if all(abs(v) <= MAX_OFFSET for v in candidates(s).values())]
+    if not valid_signs:
+        print(f"\n[x] 对齐后的 Homing_Offset 会超出舵机范围 ±{MAX_OFFSET}，无法写入：{candidates(1)}")
+        print("    这是校准本身的问题（homing 已接近极限）→ 请按上面 ② 重校后再对齐")
+        bus.disconnect()
+        return 1
+
     def apply(sign: int) -> float:
-        for j in JOINTS:
-            p = plan[j]
-            bus.write("Homing_Offset", j, p["old"] - sign * p["delta_raw"])
+        cand = candidates(sign)
+        try:
+            for j in JOINTS:
+                bus.write("Homing_Offset", j, cand[j])
+        except Exception as exc:  # noqa: BLE001
+            # 写到一半失败 → 恢复原值，避免留下半对齐状态
+            for j in JOINTS:
+                try:
+                    bus.write("Homing_Offset", j, plan[j]["old"])
+                except Exception:  # noqa: BLE001
+                    pass
+            raise RuntimeError(f"写入 Homing_Offset 失败（已恢复原值）: {exc}") from exc
         time.sleep(0.3)
         return sum(abs(f_val[j] - leader.get_action()[f"{j}.pos"]) for j in JOINTS)
 
-    err_minus = apply(1)
-    err_plus = apply(-1)
-    use_sign = 1 if err_minus <= err_plus else -1
-    apply(use_sign)
-    print(
-        f"\n符号校验：old-delta={err_minus:.2f}，old+delta={err_plus:.2f}"
-        f" → 采用 {'old-delta' if use_sign == 1 else 'old+delta'}"
+    errs: dict[int, float] = {}
+    try:
+        for s in valid_signs:
+            errs[s] = apply(s)
+        use_sign = min(errs, key=errs.get)
+        apply(use_sign)
+    except RuntimeError as exc:
+        print(f"\n[x] {exc}")
+        bus.disconnect()
+        return 1
+    detail = "，".join(
+        f"{'old-delta' if s == 1 else 'old+delta'}={errs[s]:.2f}" for s in valid_signs
     )
+    print(f"\n符号校验：{detail} → 采用 {'old-delta' if use_sign == 1 else 'old+delta'}")
 
     l_new = leader.get_action()
     print(f"\n{'joint':<15}{'leader(新)':>12}{'follower':>10}{'残差':>9}")

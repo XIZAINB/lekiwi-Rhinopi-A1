@@ -65,6 +65,13 @@ read -r _ || true
     exit 1
 }
 
+# host 在跑会占用串口（connect 会报 ConnectionError）→ 先停掉
+if pgrep -f 'a1_hos[t]\.py' >/dev/null 2>&1; then
+    printf '\n\033[33m[!]\033[0m 检测到 host 正在运行（占用串口 %s）→ 先停掉它再校准\n' "$ROBOT_PORT"
+    sh "$REPO_DIR/scripts/a1_host.sh" stop >/dev/null 2>&1 || true
+    sleep 1
+fi
+
 cd "$LEROBOT_DIR"
 "$PY" "$REPO_DIR/scripts/a1_calibrate.py" "$@"
 

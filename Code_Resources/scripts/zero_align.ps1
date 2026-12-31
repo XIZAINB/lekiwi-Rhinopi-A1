@@ -87,7 +87,8 @@ if ($code -eq 0) {
         Write-Note '下一步：powershell -ExecutionPolicy Bypass -File scripts\teleop.ps1'
     }
 } else {
-    Write-Note '残差偏大或对齐失败：把两臂重新摆成同一姿势后再跑一次'
-    Write-Note '任意一侧重新校准过，都必须重跑本脚本'
+    Write-Note '对齐未完成（先看上面的 [x] 提示）：'
+    Write-Note '  · 某个关节偏差 > 20°：两侧「校准的中间位姿」不一致 → 重校对应侧（板端 a1_calibrate.sh / 电脑端 win_calibrate.ps1；wrist_flex 摆水平），再重跑本脚本'
+    Write-Note '  · 残差略大（1~20°）：把两臂重新摆成完全一样的姿势后再跑一次'
 }
 exit $code
