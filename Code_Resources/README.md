@@ -148,6 +148,9 @@ Flow (**6 arm joints + gripper**; the 3 wheels need no posing; prompts are in Ch
   ③ auto verification: prints per-joint range (°) + reads back the motor registers; prints `[ok] 校准有效` only when all pass; otherwise lists the suspicious joints and exits 1
 Expected: prints `[ok] 校准有效：9 个关节量程正常，校准文件与舵机寄存器一致` and the calibration file path
       `~/.cache/huggingface/lerobot/calibration/robots/lekiwi/my_kiwi.json`
+
+> `a1_calibrate.sh` automatically stops the host first if it is still running (the host holds the serial port); remember to start it again in ⑦.
+
 **After calibration just continue with ⑦ start host**; if you later attach the leader arm (Step 3), re-running `zero_align.ps1` is mandatory after any recalibration.
 
 **⑦ Start the host**
@@ -236,6 +239,8 @@ powershell -ExecutionPolicy Bypass -File scripts\win_calibrate.ps1
 ```
 
 Expected: prints `[ok] 校准文件：C:\Users\<you>\.cache\huggingface\lerobot\calibration\teleoperators\so_leader\my_awesome_leader_arm.json`.
+
+Reference "middle pose" (pose it the same way as when calibrating the follower so `zero_align.ps1` can match): shoulder_pan forward / shoulder_lift straight up / elbow_flex horizontal / wrist_flex level / wrist_roll anywhere / gripper half open.
 
 **③ Zero alignment** (automatic: SSH stop host, release torque → prompt to pose both arms identically → restart host → measure/align/re-verify)
 
@@ -388,7 +393,7 @@ A single file shared by shell / Python / PowerShell (PowerShell parses it via a 
 - [x] **T3**: After leader calibration + zero alignment, dragging the arm shows no fixed offset (measured residual 0.13°)
 - [ ] **T4**: Unplugging the camera / network cable / host not started — scripts give **human-readable errors** instead of a traceback
 
-> Having trouble? Start with [`docs/troubleshooting.md`](docs/troubleshooting.md) (four categories — board / connection / calibration / maintenance — with 20+ tested pitfalls).
+> Having trouble? Start with [`docs/troubleshooting.md`](docs/troubleshooting.md) (four categories — board / connection / calibration / maintenance — with 40 tested pitfalls).
 
 ---
 

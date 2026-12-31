@@ -222,6 +222,9 @@ Flow (**6 arm joints + gripper**; the 3 wheels need no posing; prompts are in Ch
   ③ auto verification: prints per-joint range (°) + reads back the motor registers; prints `[ok] 校准有效` only when all pass; otherwise lists the suspicious joints and exits 1
 Expected: prints `[ok] 校准有效：9 个关节量程正常，校准文件与舵机寄存器一致` and the calibration file path
       `~/.cache/huggingface/lerobot/calibration/robots/lekiwi/my_kiwi.json`
+
+> `a1_calibrate.sh` automatically stops the host first if it is still running (the host holds the serial port); remember to start it again in ⑦.
+
 It is skipped automatically when the file exists; force with `--recalibrate`:
 `sh Code_Resources/scripts/a1_calibrate.sh --recalibrate`.
 **After calibration just continue with ⑦ start host**; if you later attach the leader arm (T3), re-running `zero_align.ps1` is mandatory after any recalibration.
@@ -316,6 +319,8 @@ powershell -ExecutionPolicy Bypass -File Code_Resources\scripts\win_calibrate.ps
 
 Expected: prints `[ok] 校准文件：C:\Users\<you>\.cache\huggingface\lerobot\calibration\teleoperators\so_leader\my_awesome_leader_arm.json`.
 
+Reference "middle pose" (pose it the same way as when calibrating the follower so `zero_align.ps1` can match): shoulder_pan forward / shoulder_lift straight up / elbow_flex horizontal / wrist_flex level / wrist_roll anywhere / gripper half open.
+
 **③ Zero alignment** (automatic: SSH stop host, release torque → prompt to pose both arms identically → restart host → measure/align/re-verify)
 
 ```powershell
@@ -391,6 +396,7 @@ A single file shared by shell / Python / PowerShell. After setup, it's the only 
 | --- | --- | --- |
 | `BOARD_IP` | — | Board IP |
 | `BOARD_USER` | `aidlux` | SSH user |
+| `BOARD_REPO` | `$HOME/lekiwi-rhinopi-a1/Code_Resources` | Repo path on the board (used by `zero_align.ps1` for SSH stop/start host) |
 | `LEROBOT_COMMIT` | `53feaef37b67e8f4c23b6953e880ff535e39d6fe` | Pinned lerobot commit — full 40-char SHA required (must match on both ends) |
 | `ROBOT_ID` | `my_kiwi` | Follower calibration ID (board side) |
 | `ROBOT_PORT` | `/dev/ttyACM0` (`/dev/ttyCH343USB0` on Rhino Pi A1) | Servo-bus serial port (board side); trust `a1_detect.sh` section 5 |
@@ -411,13 +417,17 @@ A single file shared by shell / Python / PowerShell. After setup, it's the only 
 ## Troubleshooting
 
 Start with [`Code_Resources/docs/troubleshooting.md`](Code_Resources/docs/troubleshooting.md) — four categories
-(board host / PC connection / calibration & zero alignment / maintenance) with 20+ tested pitfalls. Top ones:
+(board host / PC connection / calibration & zero alignment / maintenance) with 40 tested pitfalls. Top ones:
 
 - **Host not reachable** (`Timeout waiting for LeKiwi Host to connect`): host not started / IP changed / different subnet / AP isolation. Check with `Test-NetConnection <IP> -Port 5555`.
 - **`Missing motor IDs: 1~9`**: base battery not powered.
 - **Host exits after 30 s**: `CONNECTION_TIME_S` must be 3600 (not the upstream default 30).
 - **Camera opens but no frames**: ISP management node occupies `video0`; run `a1_detect.sh` and use a `/dev/v4l/by-id/` alias for `CAMERA_WRIST`.
 - **Fixed angular offset in teleop**: re-run `zero_align.ps1` after any recalibration.
+- **`7/7 自检` reports `[!] 未找到 /dev/ttyACM0`**: on Rhino Pi A1 the WCH ch343 vendor driver exposes **`/dev/ttyCH343USB0`** (no `/dev/ttyACM*`); run `a1_detect.sh` — it auto-fills `ROBOT_PORT` / `CAMERA_WRIST` and checks the `dialout` group.
+- **Serial `Permission denied`**: `sudo usermod -aG dialout aidlux` then re-login over SSH (or `newgrp dialout`).
+- **`a1_calibrate.sh` says `Could not connect on port ...` / `There is no status packet!`**: host still holds the port (the script now stops it first) / base battery off / wrong serial port.
+- **`zero_align.ps1` says `Magnitude ... exceeds 2047` or a joint delta > 20°**: the two sides' calibration "middle poses" disagree (`wrist_flex` must be level) → recalibrate the offending side, re-pose and re-align.
 
 ---
 

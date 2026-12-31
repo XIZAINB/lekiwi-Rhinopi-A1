@@ -150,6 +150,9 @@ sh scripts/a1_calibrate.sh
   ③ 自动验证：逐关节打印量程(°) + 舵机寄存器回读比对，全部正常才打印 `[ok] 校准有效`；有疑点会列出具体关节并以退出码 1 结束
 结果：打印 `[ok] 校准有效：9 个关节量程正常，校准文件与舵机寄存器一致`、校准文件路径
       `~/.cache/huggingface/lerobot/calibration/robots/lekiwi/my_kiwi.json`
+
+> `a1_calibrate.sh` 若发现 host 还在跑，会**自动先停掉它**（host 占着串口会连不上舵机）；校准完成后记得回 ⑦ 重新起 host。
+
 **校准完只需接着做 ⑦ 起 host**；若后面接了 leader 臂（第 3 步），任意一侧重新校准后必须重跑 `zero_align.ps1` 做零点对齐。
 
 **⑦ 启动 host**
@@ -238,6 +241,8 @@ powershell -ExecutionPolicy Bypass -File scripts\win_calibrate.ps1
 ```
 
 结果：打印 `[ok] 校准文件：C:\Users\<你>\.cache\huggingface\lerobot\calibration\teleoperators\so_leader\my_awesome_leader_arm.json`。
+
+「中间位姿」参考（和 follower 校准时摆法一致，`zero_align.ps1` 才容易对上）：shoulder_pan 朝正前 / shoulder_lift 竖直向上 / elbow_flex 小臂水平 / wrist_flex 水平 / wrist_roll 随意 / gripper 半开。
 
 **③ 零点对齐**（自动：SSH 停 host、松扭矩 → 提示把两臂摆成同一姿势 → 重启 host → 测差/对齐/复测）
 
@@ -390,7 +395,7 @@ Test-NetConnection 192.168.112.249 -Port 5555
 - [x] **T3**：leader 校准 + 零点对齐后，拖臂无固定偏差（实测残差 0.13°）
 - [ ] **T4**：抽掉相机 / 拔网线 / host 未启动，脚本给出**人能看懂的错误**而不是 traceback
 
-> 遇到问题先看 [`docs/troubleshooting.md`](docs/troubleshooting.md)（板端 / 连接 / 校准 / 维护 四类共 20+ 条实测坑）。
+> 遇到问题先看 [`docs/troubleshooting.md`](docs/troubleshooting.md)（板端 / 连接 / 校准 / 维护 四类共 40 条实测坑）。
 
 ---
 

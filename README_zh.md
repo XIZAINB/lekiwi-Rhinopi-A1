@@ -224,6 +224,9 @@ sh Code_Resources/scripts/a1_calibrate.sh
   ③ 自动验证：逐关节打印量程(°) + 舵机寄存器回读比对，全部正常才打印 `[ok] 校准有效`；有疑点会列出具体关节并以退出码 1 结束
 结果：打印 `[ok] 校准有效：9 个关节量程正常，校准文件与舵机寄存器一致`、校准文件路径
       `~/.cache/huggingface/lerobot/calibration/robots/lekiwi/my_kiwi.json`
+
+> `a1_calibrate.sh` 若发现 host 还在跑，会**自动先停掉它**（host 占着串口会连不上舵机）；校准完成后记得回 ⑦ 重新起 host。
+
 已有校准文件时再跑会自动跳过；要重校：`sh Code_Resources/scripts/a1_calibrate.sh --recalibrate`。
 **校准完只需接着做 ⑦ 起 host**；若后面接了 leader 臂（T3），任意一侧重新校准后必须重跑 `zero_align.ps1` 做零点对齐。
 
@@ -317,6 +320,8 @@ powershell -ExecutionPolicy Bypass -File Code_Resources\scripts\win_calibrate.ps
 
 结果：打印 `[ok] 校准文件：C:\Users\<你>\.cache\huggingface\lerobot\calibration\teleoperators\so_leader\my_awesome_leader_arm.json`。
 
+「中间位姿」参考（和 follower 校准时摆法一致，`zero_align.ps1` 才容易对上）：shoulder_pan 朝正前 / shoulder_lift 竖直向上 / elbow_flex 小臂水平 / wrist_flex 水平 / wrist_roll 随意 / gripper 半开。
+
 **③ 零点对齐**（自动：SSH 停 host、松扭矩 → 提示把两臂摆成同一姿势 → 重启 host → 测差/对齐/复测）
 
 ```powershell
@@ -392,6 +397,7 @@ Test-NetConnection <BOARD_IP> -Port 5555
 | --- | --- | --- |
 | `BOARD_IP` | — | 板卡 IP |
 | `BOARD_USER` | `aidlux` | SSH 用户 |
+| `BOARD_REPO` | `$HOME/lekiwi-rhinopi-a1/Code_Resources` | 板上的本仓库路径（`zero_align.ps1` SSH 停/起 host 时用） |
 | `LEROBOT_COMMIT` | `53feaef37b67e8f4c23b6953e880ff535e39d6fe` | 固定的 lerobot commit，必须写完整 40 位 SHA（两端必须一致） |
 | `ROBOT_ID` | `my_kiwi` | follower 校准 ID（板端） |
 | `ROBOT_PORT` | `/dev/ttyACM0`（犀牛派 A1 为 `/dev/ttyCH343USB0`） | 舵机总线串口（板端）；以 `a1_detect.sh` 第 5 段建议值为准 |
@@ -412,13 +418,17 @@ Test-NetConnection <BOARD_IP> -Port 5555
 ## 排障
 
 先看 [`Code_Resources/docs/troubleshooting.md`](Code_Resources/docs/troubleshooting.md) —— 四大类
-（板端 host / 电脑端连接 / 校准与零点对齐 / 维护）共 20+ 条实测踩坑。最常见几条：
+（板端 host / 电脑端连接 / 校准与零点对齐 / 维护）共 40 条实测踩坑。最常见几条：
 
 - **连不上 host**（`Timeout waiting for LeKiwi Host to connect`）：host 没起 / IP 变了 / 不同网段 / 路由器开了 AP 隔离。用 `Test-NetConnection <IP> -Port 5555` 检查。
 - **`Missing motor IDs: 1~9`**：底盘电池没上电。
 - **host 30 秒后自己退出**：`CONNECTION_TIME_S` 必须是 3600（上游默认 30）。
 - **相机能开但读不到帧**：板载 ISP 管理节点占了 `video0`；跑 `a1_detect.sh`，用 `/dev/v4l/by-id/` 别名回填 `CAMERA_WRIST`。
 - **遥操作出现固定角度偏差**：任何一侧重新校准后重跑 `zero_align.ps1`。
+- **`7/7 自检` 报 `[!] 未找到 /dev/ttyACM0`**：犀牛派 A1 的 ch343 厂商驱动节点是 **`/dev/ttyCH343USB0`**（没有 `/dev/ttyACM*`）；跑 `a1_detect.sh` 会自动回填 `ROBOT_PORT` / `CAMERA_WRIST` 并检查 `dialout` 组权限。
+- **串口 `Permission denied`**：`sudo usermod -aG dialout aidlux` 后重新 SSH 登录（或 `newgrp dialout`）。
+- **`a1_calibrate.sh` 报 `Could not connect on port ...` / `There is no status packet!`**：host 占着串口（新版脚本会自动停）/ 底盘电池没上电 / 串口名不对。
+- **`zero_align.ps1` 报 `Magnitude ... exceeds 2047` 或某关节偏差 > 20°**：两侧校准「中间位姿」不一致（`wrist_flex` 要水平）→ 重校对应侧后重摆姿势再对齐。
 
 ---
 
